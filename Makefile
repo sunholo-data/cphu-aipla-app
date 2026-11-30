@@ -902,6 +902,12 @@ smoke-sim:
 smoke-student-view:
 	@scripts/smoke-student-view.sh $(or $(ENV),dev)
 
+# group-talk-to-tutor (2026-11-30): a spoken segment goes through the real
+# recording upload + STT, and an Accountable Talk tutor must build on it.
+# One STT call + one tutor turn; macOS only (`say`).
+smoke-group-talk:
+	@scripts/smoke-group-talk.sh $(or $(ENV),dev)
+
 # Does what a student TYPED into a sim survive closing and reopening it, on a
 # deployed env, in a real (headless) Chromium? 1.1.160 M1 — the 23 Nov 2026 bug.
 # Test teacher makes a throwaway activity with the sim, a joined group types,
