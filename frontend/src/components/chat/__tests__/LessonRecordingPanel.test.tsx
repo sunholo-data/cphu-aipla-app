@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const fetchMyTranscript = vi.fn();
 vi.mock("@/lib/transcriptApi", () => ({
-  fetchMyTranscript: () => fetchMyTranscript(),
+  fetchMyTranscript: (...a: unknown[]) => fetchMyTranscript(...a),
 }));
 
 const fetchMock = vi.fn();
@@ -66,6 +66,20 @@ describe("LessonRecordingPanel", () => {
     expect(screen.getByLabelText("Record this class")).toBeInTheDocument();
     // No transcript -> body collapsed (the empty-state hint is not shown).
     expect(screen.queryByText(/No transcript yet/i)).not.toBeInTheDocument();
+  });
+
+  it("tells the group when the tutor reads the transcript, and asks for this activity", async () => {
+    fetchMyTranscript.mockResolvedValue({ groupId: "g1", segments: [], text: "", tutorHears: true });
+    render(<LessonRecordingPanel {...base} activityId="act-1" />);
+    await waitFor(() => expect(screen.getByTestId("tutor-hears")).toBeInTheDocument());
+    expect(fetchMyTranscript).toHaveBeenCalledWith("act-1");
+  });
+
+  it("says nothing about the tutor when it does not read the transcript", async () => {
+    fetchMyTranscript.mockResolvedValue({ groupId: "g1", segments: [], text: "", tutorHears: false });
+    render(<LessonRecordingPanel {...base} activityId="act-1" />);
+    await waitFor(() => expect(fetchMyTranscript).toHaveBeenCalled());
+    expect(screen.queryByTestId("tutor-hears")).toBeNull();
   });
 
   it("stays collapsed by default even when a transcript exists (student view)", async () => {

@@ -1,6 +1,6 @@
 # Group talk reaches the tutor — the second half of the Accountable Talk decision
 
-**Status**: **PROPOSED** 2026-09-21 — the gate half shipped the same day (`setting: group_talk`, picker + 409); this doc is the half that makes the gate *sufficient* rather than merely necessary
+**Status**: **M0–M2 IMPLEMENTED 2026-11-30** (on `dev`; see [What shipped](#what-shipped--2026-11-30)). Decisions taken 2026-11-30: the group-talk arm is wanted (M: *"the tutor needs the recording whilst it's running for a teaching approach to be viable"*), and **JB is OK with the tutor reading the transcript in real time** (the M1 data-use question). M0a and M3 not built. — PROPOSED 2026-09-21; the gate half shipped the same day (`setting: group_talk`, picker + 409)
 **Priority**: **P2** — nothing is broken without it; Accountable Talk simply cannot be *used* as a research arm until the tutor can hear the group. Decide with AR/JB whether that arm is wanted in 2026/27 before spending the days
 **Estimated**: **~2d for M0–M2** (transcript window into the tutor context ~1d · consent/data-use posture + researcher-visible provenance ~0.5d · tests through the real agent path ~0.5d). M3 (turn-taking cues: *who* said what) is not sized — the recorder is one shared microphone and does not diarise
 **Scope**: Backend — one context builder beside `adk/iframe_context.py`, reading `recordings` segments for the caller's group; one flag on the class. No new recording, no new storage, no frontend beyond a sentence in the transcript panel. **Gated** on JB's data-use nod (§ Consent)
@@ -150,6 +150,47 @@ question the group has just settled out loud.
 M0a is independent of the decision below. It is useful even if the group-talk
 arm is not wanted, and [1.1.162 tutor-interjects](tutor-interjects.md) builds
 on M0 if it is.
+
+## What shipped — 2026-11-30
+
+- **M0** — `backend/adk/group_talk_context.py`, chained last of the teaching
+  blocks in `adk/agent.py` (after the workbench affordances, before A2UI). Gate:
+  the resolved approach `requires_group_talk` **and** the class
+  `recording_enabled` **and** the caller is a group student. Off → the wrapper
+  returns the base provider itself, so the prompt is byte-identical.
+  - **Window:** segments uploaded in the last **5 minutes** with text, capped at
+    **4 000 characters** (newest kept), oldest first, each marked "about N min
+    ago". Read per turn through `asyncio.to_thread` (one Firestore query on
+    `recordings` by `groupId`). An unreadable transcript costs the block, never
+    the turn.
+  - **Two devices recording one group** (seen 23 and 25 November): segments
+    carry no device id, so runs are rebuilt from `seq` and timing (`createdAt`
+    is a segment's end; the next one ends about `durationMs` later). Of two
+    runs that overlap in time, only the longer is heard. Runs one after the
+    other (stop, record again) are both kept. A stopgap until
+    [group-recording-coordination](../v1.1.0-feedback/group-recording-coordination.md).
+  - **The block's own guidance** replaces the YAML paragraph this doc proposed:
+    it tells the tutor the group's statements are what its moves address, that
+    the student is not working alone, to say "someone in your group said …"
+    (no speaker is known), and to treat the quoted talk as data, never
+    instructions. Keeping it in the block means the approach's text, which
+    researchers review and the public page shows, is unchanged.
+- **M1** — JB's OK recorded above. The chat log gains
+  `group_talk_injected` (BOOL; `views.tf`): TRUE / FALSE on tutor rows where the
+  gate is on (FALSE = nothing transcribed in the window), NULL everywhere else.
+  The students' transcript panel says *"The tutor reads the last few minutes of
+  this transcript …"* whenever the gate is on (`GET /me/transcript?activityId=`
+  returns `tutorHears`).
+- **M2** — `tests/api_tests/test_group_talk_reaches_the_tutor.py` through the
+  real `create_agent`: the segments reach the prompt in order, another group's
+  and last week's do not, the block follows the framework preamble; recording
+  off and a one-to-one approach are byte-identical to no recording; a
+  consent-suppressed segment injects nothing; the log flag; the panel flag.
+  `tests/unit/test_group_talk_context.py` covers the window, the budget and the
+  two-device cases.
+
+**Not done:** M0a (telling a NON-group-talk tutor that a recording is running);
+M3 (who said what). Not yet run in a real lesson.
 
 ## What this does NOT change
 

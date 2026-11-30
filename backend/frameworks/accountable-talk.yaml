@@ -30,9 +30,9 @@
 # `setting: group_talk` below — the class picker refuses this approach for a
 # class whose lesson recording is off, and the one-to-one rephrasings that
 # follow are what the tutor says WHILE the group talks, not a substitute for
-# the group. What is still missing (open, engineering): the recorded talk
-# reaching the tutor as the statements it builds on — today the transcript is
-# a research record only. Tracked in
+# the group. Since 2026-11-30 (JB agreed to the data use) the tutor also reads
+# the last five minutes of the group's lesson transcript every turn, as the
+# statements it builds on — adk/group_talk_context.py, design in
 # docs/design/aipla/v2.1.0-extension/group-talk-to-tutor.md.
 #
 # Wait time (Rowe) is the other move that does not survive the medium intact. In

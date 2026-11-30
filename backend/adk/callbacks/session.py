@@ -226,6 +226,7 @@ def _emit_new_turns(
     callback_context: Any,
     group_id: str | None = None,
     teaching: Any = None,
+    group_talk: Any = None,
 ) -> None:
     """Emit chat-turn log entries for THIS invocation's events (SEQUENCE 1.2).
 
@@ -376,6 +377,11 @@ def _emit_new_turns(
                 tools_called=",".join(row_tools) if row_tools is not None else None,
                 model_route=_model_route(event) if role == "tutor" else None,
                 tool_call_count=len(row_tools) if row_tools is not None else None,
+                # group-talk-to-tutor M1: whether the group's recent talk was in
+                # the prompt this reply was written from. NULL when the approach
+                # or class does not use it, so "had none to hear" (False) and
+                # "not a group-talk turn" (NULL) stay different facts.
+                group_talk_injected=getattr(group_talk, "injected", None) if role == "tutor" else None,
             )
 
             # 1.1.9 cost metrics. `record_llm_cost` has been implemented and
@@ -514,6 +520,7 @@ def make_after_agent_response(
     skill_id: str | None = None,
     group_id: str | None = None,
     teaching: Any = None,
+    group_talk: Any = None,
 ) -> Any:
     """Return an ``after_agent_callback`` that maintains the ChatSessionIndex.
 
@@ -545,7 +552,7 @@ def make_after_agent_response(
         session_id = getattr(session, "id", None) if session else None
 
         if owner_uid and skill_id and session_id and session is not None:
-            _emit_new_turns(session, session_id, owner_uid, skill_id, callback_context, group_id, teaching)
+            _emit_new_turns(session, session_id, owner_uid, skill_id, callback_context, group_id, teaching, group_talk)
 
         if not state.get(_STATE_INITIALIZED):
             return

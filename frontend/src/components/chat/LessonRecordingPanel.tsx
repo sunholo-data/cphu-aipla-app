@@ -23,6 +23,9 @@ interface Props {
   onRecorderChange?: (recorder: SegmentedRecorder | null) => void;
   /** soft status line (errors / "saved"). */
   onNotice?: (msg: string | null) => void;
+  /** The activity the group is in, so the server can say whether its tutor
+   *  hears the recording (group-talk-to-tutor). */
+  activityId?: string;
 }
 
 /**
@@ -38,7 +41,7 @@ interface Props {
  * of whether STT produces text, so an empty transcript just means "not
  * transcribed yet" (or STT disabled).
  */
-export function LessonRecordingPanel({ lang, disabled, onRecorderChange, onNotice }: Props) {
+export function LessonRecordingPanel({ lang, disabled, onRecorderChange, onNotice, activityId }: Props) {
   const t = useT("LessonRecordingPanel");
   const segRef = useRef<SegmentedRecorder | null>(null);
   // True between a Record press and start() settling — see `start` below.
@@ -53,10 +56,10 @@ export function LessonRecordingPanel({ lang, disabled, onRecorderChange, onNotic
 
   const load = useCallback(async () => {
     setLoading(true);
-    const t = await fetchMyTranscript();
+    const t = await fetchMyTranscript(activityId);
     setData(t);
     setLoading(false);
-  }, []);
+  }, [activityId]);
 
   // Load once on mount so a pre-existing transcript surfaces (and auto-expands).
   useEffect(() => {
@@ -191,6 +194,11 @@ export function LessonRecordingPanel({ lang, disabled, onRecorderChange, onNotic
           <span className="font-medium">{t("recording")}</span>
           <RecordingLevelMeter getLevel={() => segRef.current?.getLevel() ?? 0} className="ml-1" />
         </div>
+      ) : null}
+      {data?.tutorHears ? (
+        <p data-testid="tutor-hears" className="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
+          {t("tutorHears")}
+        </p>
       ) : null}
 
       {open ? (

@@ -156,7 +156,8 @@
     "stop": "Stop optagelse",
     "record": "Optag denne time",
     "recording": "Optager denne time…",
-    "noTranscript": "Ingen udskrift endnu — den kommer cirka et minut efter, at optagelsen er startet."
+    "noTranscript": "Ingen udskrift endnu — den kommer cirka et minut efter, at optagelsen er startet.",
+    "tutorHears": "Tutoren læser de sidste par minutter af denne transskription, så den kan bygge videre på det, I siger højt i gruppen."
   },
   "VoiceComposerControls": {
     "micUnavailable": "Mikrofonen er ikke tilgængelig — du kan skrive i stedet.",

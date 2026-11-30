@@ -96,6 +96,11 @@ resource "google_bigquery_table" "chat_turns" {
         -- 1.1.142 M4 (2026-10-26): why the reply ran on the smart tier — failover |
         -- escalation | opt_in. NULL = default route, or not recorded (earlier rows).
         JSON_VALUE(TO_JSON_STRING(jsonPayload), "$.model_route") AS model_route,
+        -- group-talk-to-tutor M1 (2026-11-30): the group's recorded talk was in
+        -- this reply's prompt. TRUE / FALSE only on tutor rows of a group-talk
+        -- approach in a recording class (FALSE = nothing transcribed in the
+        -- window). NULL otherwise, and on every earlier row.
+        SAFE_CAST(JSON_VALUE(TO_JSON_STRING(jsonPayload), "$.group_talk_injected") AS BOOL) AS group_talk_injected,
         -- Which build produced this turn. `revision` is Cloud Run's K_REVISION
         -- and is the A/B ARM KEY: traffic tags route to revisions, so when two
         -- versions serve side by side this is what separates the arms. Without

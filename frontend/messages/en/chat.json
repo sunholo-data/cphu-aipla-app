@@ -156,7 +156,8 @@
     "stop": "Stop recording",
     "record": "Record this class",
     "recording": "Recording this class…",
-    "noTranscript": "No transcript yet — it appears about a minute after recording starts."
+    "noTranscript": "No transcript yet — it appears about a minute after recording starts.",
+    "tutorHears": "The tutor reads the last few minutes of this transcript, so it can build on what your group says out loud."
   },
   "VoiceComposerControls": {
     "micUnavailable": "Microphone unavailable — you can type instead.",

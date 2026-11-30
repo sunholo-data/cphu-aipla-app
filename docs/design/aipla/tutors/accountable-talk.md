@@ -3,7 +3,7 @@
 # Tutor framework: Accountable Talk
 
 **Framework id:** `accountable-talk` · **Layer:** `tp_cycle` · **Status:** `ready_for_review` · **Setting:** `group_talk`
-**Dialogue setting:** `group_talk` — the approach presupposes several students' statements (AR/JB, 2026-09-21: *"we can only use this TP when the voice recording is active"*). `PUT /api/tutors/class/{id}` refuses it (409) for a class whose `recording_enabled` is off, and the picker greys it out. ⚠️ Necessary, not sufficient: the transcript does not yet reach the tutor — see [group-talk-to-tutor](../v2.1.0-extension/group-talk-to-tutor.md).
+**Dialogue setting:** `group_talk` — the approach presupposes several students' statements (AR/JB, 2026-09-21: *"we can only use this TP when the voice recording is active"*). `PUT /api/tutors/class/{id}` refuses it (409) for a class whose `recording_enabled` is off, and the picker greys it out. Since 2026-11-30 the last five minutes of the group's transcript are appended to the tutor's prompt on every turn (`adk/group_talk_context.py`), and the chat log marks those turns `group_talk_injected` — see [group-talk-to-tutor](../v2.1.0-extension/group-talk-to-tutor.md).
 **Simulation control:** `restrict` — what a tutor with this approach may change in the student's simulation ([1.1.133](../v2.1.0-extension/tutor-controls-sims.md)).
 **Explain policy:** `second_ask` — what the tutor does when the student asks for an explanation; proposed, for JB/AR review ([1.1.129](../v1.1.0-feedback/explain-on-the-second-ask.md)).
 **Source of truth:** [`backend/frameworks/accountable-talk.yaml`](../../../../backend/frameworks/accountable-talk.yaml)

@@ -16,6 +16,9 @@ export interface GroupTranscript {
   groupId: string;
   segments: TranscriptSegment[];
   text: string;
+  /** The student's own transcript only: the tutor teaching this activity reads
+   *  the last few minutes of it (a group-talk approach in a recording class). */
+  tutorHears?: boolean;
 }
 
 async function _fetch(url: string): Promise<GroupTranscript | null> {
@@ -29,8 +32,9 @@ async function _fetch(url: string): Promise<GroupTranscript | null> {
 }
 
 /** The student's own group's lesson transcript (null on error / no access). */
-export function fetchMyTranscript(): Promise<GroupTranscript | null> {
-  return _fetch("/api/proxy/api/voice/recording/me/transcript");
+export function fetchMyTranscript(activityId?: string): Promise<GroupTranscript | null> {
+  const q = activityId ? `?activityId=${encodeURIComponent(activityId)}` : "";
+  return _fetch(`/api/proxy/api/voice/recording/me/transcript${q}`);
 }
 
 /** A specific group's transcript (teacher report). */

@@ -78,11 +78,10 @@ FrameworkRegister = Literal["concise", "rigorous", "warm"]
 #: and the class picker refuses the pairing that cannot work: a ``group_talk``
 #: approach on a class that is not recording its lesson.
 #:
-#: ⚠️ ``group_talk`` names a NECESSARY condition, not a sufficient one. Lesson
-#: recording (REC-TRANSCRIPT) produces a transcript for research; nothing yet
-#: hands it to the tutor as the statements it should build on. Until that lands
-#: the gate keeps the approach off classes where it is guaranteed meaningless,
-#: which is the half the feedback asked for first.
+#: The gate is the necessary half. The sufficient half landed 2026-11-30
+#: (group-talk-to-tutor M0): on a recording class, a ``group_talk`` approach
+#: hears the last few minutes of the group's transcript every turn
+#: (``adk/group_talk_context.py``).
 DialogueSetting = Literal["one_to_one", "group_talk"]
 
 # The domains of scientific inquiry a teaching move can operate in. From

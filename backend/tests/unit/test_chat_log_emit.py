@@ -64,6 +64,8 @@ CHAT_TURN_KEYS = {
     "tool_call_count",
     # 1.1.142 M4 — why a reply ran on the smart tier; NULL = default / not recorded.
     "model_route",
+    # group-talk-to-tutor M1 — the group's recorded talk was in this reply's prompt.
+    "group_talk_injected",
     # A/B arm key — which build produced the row (see _version_fields).
     "revision",
     "app_version",

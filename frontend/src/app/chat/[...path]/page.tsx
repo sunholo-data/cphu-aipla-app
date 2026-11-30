@@ -1582,6 +1582,7 @@ function ChatShell({
                   disabled={inputDisabled || dictationOwnMic}
                   onRecorderChange={setLessonRecorder}
                   onNotice={setVoiceNotice}
+                  activityId={activityId}
                 />
               </div>
             )}

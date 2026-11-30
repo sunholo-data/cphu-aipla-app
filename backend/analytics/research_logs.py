@@ -122,6 +122,7 @@ def _turns_cte() -> str:
         {j.format("tools_called")} AS tools_called,
         SAFE_CAST(SAFE_CAST({j.format("tool_call_count")} AS FLOAT64) AS INT64) AS tool_call_count,
         {j.format("model_route")} AS model_route,
+        SAFE_CAST({j.format("group_talk_injected")} AS BOOL) AS group_talk_injected,
         {j.format("revision")} AS revision,
         {j.format("app_version")} AS app_version
       FROM {table_ref(CHAT_TURN_TABLE)}
@@ -488,7 +489,7 @@ def export_turns(
         SELECT ts, session_id, group_id, turn_index, role, content,
                framework_id, tutor_id, persona_id, class_id, activity_id,
                interaction_style, teaching_source, model, token_in, token_out,
-               skill_id, revision, app_version
+               group_talk_injected, skill_id, revision, app_version
         FROM turns
         {where}
         ORDER BY ts DESC

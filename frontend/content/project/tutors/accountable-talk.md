@@ -3,8 +3,8 @@ title: "Accountable Talk"
 description: "How AIPLA's tutor teaches when configured to use Accountable Talk, and the research it is based on."
 eyebrow: "Teaching framework"
 owner: "AIPLA project team"
-reviewed: "2026-10-26"
-reviewBy: "2027-01-26"
+reviewed: "2026-11-30"
+reviewBy: "2027-02-28"
 status: "Provisional"
 order: "64"
 nav: "false"
@@ -38,7 +38,7 @@ over.
 
 ## When it can be used
 
-This approach is built from several students' statements — the teacher repeats, contrasts and extends what different students have said, and the dialogue grows out of that. A tutor talking to one student has nothing of the kind to build on. So it is only offered to a class that is recording its lesson, where the group's talk exists, and the researchers reviewing it asked for exactly that constraint.
+This approach is built from several students' statements — the teacher repeats, contrasts and extends what different students have said, and the dialogue grows out of that. A tutor talking to one student has nothing of the kind to build on. So it is only offered to a class that is recording its lesson, where the group's talk exists, and the researchers reviewing it asked for exactly that constraint. While the lesson records, the tutor reads the last few minutes of the group's transcript, so it can build on what the students said to each other, and the students' transcript panel tells them so.
 
 ## What the tutor does
 

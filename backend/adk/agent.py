@@ -72,6 +72,7 @@ from adk.curriculum_retrieval import (
 )
 from adk.document_links import build_document_links_block, make_document_link_guard, shared_document_ids
 from adk.element_state import make_element_state_wrapper
+from adk.group_talk_context import GroupTalkTurn, group_talk_applies, make_group_talk_wrapper
 from adk.iframe_context import wrap_with_iframe_context
 from adk.instruction_provider_chain import compose_instruction_providers
 from adk.math_notation import build_calculation_hold_block, build_math_notation_block
@@ -777,11 +778,23 @@ def create_agent(
     # construct map, for a student session only. Empty list otherwise.
     tools.extend(build_assessment_tools(_active_cfg, user, skill_id=skill_config.skill_id, teaching=_teaching_ctx))
 
+    # group-talk-to-tutor M0 — a `group_talk` approach (Accountable Talk) on a
+    # class that records hears the group's last few minutes of talk. Resolved
+    # once per request; the transcript itself is read per turn by the wrapper.
+    # Students only: a teacher's own chat has no group to hear.
+    _group_talk_turn = GroupTalkTurn()
+    _group_talk_wrapper = make_group_talk_wrapper(
+        applies=bool(user.group_id) and group_talk_applies(_teaching_ctx.framework_id, _teaching_ctx.class_id),
+        group_id=user.group_id,
+        observe=_group_talk_turn,
+    )
+
     _after_agent_response = make_after_agent_response(
         user.uid,
         skill_config.skill_id,
         user.group_id,
         teaching=_teaching_ctx,
+        group_talk=_group_talk_turn,
     )
 
     async def _composed_after_agent(callback_context: object) -> None:
@@ -1170,6 +1183,10 @@ def create_agent(
                 group_id=user.group_id,
                 activity_id=_activity_id,
             ),
+            # group-talk-to-tutor M0 — last of the teaching blocks, so the
+            # group's own words are the nearest thing to the reply. Returns the
+            # base unchanged when the gate is off (byte-identical prompt).
+            _group_talk_wrapper,
             wrap_with_a2ui_surface_context,
         ),
         description=skill_config.description,

@@ -141,6 +141,7 @@ def emit_chat_turn(
     tools_called: str | None = None,
     tool_call_count: int | None = None,
     model_route: str | None = None,
+    group_talk_injected: bool | None = None,
 ) -> None:
     """Emit one chat turn (student or tutor). Never raises.
 
@@ -198,6 +199,9 @@ def emit_chat_turn(
         # 1.1.142 M4 — why a reply ran on the smart tier: failover | escalation |
         # opt_in. NULL = the default route, or not recorded (every earlier row).
         "model_route": model_route,
+        # group-talk-to-tutor M1 — the group's recorded talk was in this
+        # reply's prompt. NULL = not a group-talk turn, or not recorded.
+        "group_talk_injected": group_talk_injected,
         **_version_fields(),
     }
     try:

@@ -23,6 +23,7 @@ Run: ``make tutor-docs`` (write) · ``make check-tutor-docs`` (verify).
 from __future__ import annotations
 
 import argparse
+import calendar
 import datetime as _dt
 import re
 import sys
@@ -117,7 +118,12 @@ def _reviewed_dates() -> tuple[str, str]:
     today = _dt.date.today()
     month = today.month + _REVIEW_MONTHS
     year = today.year + (month - 1) // 12
-    return today.isoformat(), today.replace(year=year, month=(month - 1) % 12 + 1).isoformat()
+    month = (month - 1) % 12 + 1
+    # Clamp the day: run on 30 November, six months on is 30 May, but on 31
+    # August it would be 31 February, which raised and broke `make tutor-docs`
+    # on the last days of a month.
+    day = min(today.day, calendar.monthrange(year, month)[1])
+    return today.isoformat(), _dt.date(year, month, day).isoformat()
 
 
 def _constructs_block(fw: TeachingFramework, *, heading: str = "###") -> list[str]:
@@ -167,14 +173,19 @@ _GROUP_TALK_PUBLIC = (
     "contrasts and extends what different students have said, and the dialogue grows "
     "out of that. A tutor talking to one student has nothing of the kind to build on. "
     "So it is only offered to a class that is recording its lesson, where the group's "
-    "talk exists, and the researchers reviewing it asked for exactly that constraint."
+    "talk exists, and the researchers reviewing it asked for exactly that constraint. "
+    "While the lesson records, the tutor reads the last few minutes of the group's "
+    "transcript, so it can build on what the students said to each other, and the "
+    "students' transcript panel tells them so."
 )
 _GROUP_TALK_DESIGN = (
     "**Dialogue setting:** `group_talk` — the approach presupposes several students' "
     'statements (AR/JB, 2026-09-21: *"we can only use this TP when the voice recording is '
     'active"*). `PUT /api/tutors/class/{id}` refuses it (409) for a class whose '
-    "`recording_enabled` is off, and the picker greys it out. ⚠️ Necessary, not "
-    "sufficient: the transcript does not yet reach the tutor — see "
+    "`recording_enabled` is off, and the picker greys it out. Since 2026-11-30 the "
+    "last five minutes of the group's transcript are appended to the tutor's prompt "
+    "on every turn (`adk/group_talk_context.py`), and the chat log marks those turns "
+    "`group_talk_injected` — see "
     "[group-talk-to-tutor](../v2.1.0-extension/group-talk-to-tutor.md)."
 )
 

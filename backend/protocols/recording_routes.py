@@ -14,12 +14,13 @@ Recording fails CLOSED: disabled class -> 403, unconfigured bucket -> 503.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
 from opentelemetry import trace
 
 from auth import User, get_current_user
@@ -193,14 +194,36 @@ def _transcript_for_group(group_id: str) -> dict[str, Any]:
 
 @router.get("/me/transcript")
 async def get_my_transcript(
+    activity_id: str | None = Query(None, alias="activityId"),
     user: User = Depends(get_current_user),  # noqa: B008
 ) -> dict[str, Any]:
     """The caller's OWN group's lesson transcript (student workbench, M3). No
-    group id needed on the wire — resolved from the caller's session."""
+    group id needed on the wire — resolved from the caller's session.
+
+    ``tutorHears`` (group-talk-to-tutor M1): whether the tutor teaching this
+    activity reads the last few minutes of this transcript, so the panel can
+    tell the students. The group is told whenever the tutor can hear them."""
     group_id = getattr(user, "group_id", None)
     if not group_id:
         raise HTTPException(status_code=403, detail="No group context.")
-    return _transcript_for_group(group_id)
+    transcript = await asyncio.to_thread(_transcript_for_group, group_id)
+    transcript["tutorHears"] = await asyncio.to_thread(_tutor_hears, activity_id, user)
+    return transcript
+
+
+def _tutor_hears(activity_id: str | None, user: User) -> bool:
+    """Never raises: an unreadable answer is "no", which hides one sentence."""
+    if not activity_id:
+        return False
+    try:
+        from adk.group_talk_context import group_talk_applies
+        from adk.tutor_resolution import resolve_teaching_context
+
+        ctx = resolve_teaching_context(activity_id, group_tags=getattr(user, "group_tags", None))
+        return group_talk_applies(ctx.framework_id, ctx.class_id)
+    except Exception:
+        logger.warning("recording: could not tell whether the tutor hears activity=%s", activity_id)
+        return False
 
 
 @router.get("/group/{group_id}/transcript")
