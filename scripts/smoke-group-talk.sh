@@ -159,6 +159,16 @@ PY
 )"
 [ -n "$REPLY" ] || fail "the tutor sent no text (stream in $WORK/stream.txt)"
 echo "      tutor: ${REPLY:0:300}"
+# The test teacher is a VISITOR on prod (not on the access register), and a
+# visitor's lesson replays a recorded session instead of spending on a model
+# (backend/skills/replay_source.py). Steps 4-5 still ran for real; the tutor
+# turn cannot be checked with this account there.
+case "$REPLY" in
+  *"Recorded demonstration"*|*"Optaget demonstration"*)
+    echo "SKIP  the tutor turn: $TEACHER_EMAIL is a visitor on $ENV, so the tutor replays a demo"
+    echo "== PARTIAL: recording, transcript and the tutor-hears gate checked on $ENV; the reply needs a registered teacher =="
+    exit 0 ;;
+esac
 case "$(printf '%s' "$REPLY" | tr '[:upper:]' '[:lower:]')" in
   *"$MARKER"*) ok "the tutor built on what the group said ('$MARKER' came only from the recording)" ;;
   *) fail "the reply does not mention '$MARKER' — the tutor did not hear the group" ;;
