@@ -30,7 +30,6 @@ case "$ENV" in
 esac
 URL="${SMOKE_URL:-$URL}"
 PROXY="$URL/api/proxy"
-FIREBASE_WEB_API_KEY="${FIREBASE_WEB_API_KEY:-AIzaSyBKcyTUDafaqwohqEjmqlx2feCrCAWob5I}"
 TEACHER_EMAIL="${TEST_TEACHER_EMAIL:-test-teacher@example.dk}"
 TEACHER_PASSWORD="${TEST_TEACHER_PASSWORD:-aipla-demo-1}"
 CLASS_NAME="Smoke: group talk"
@@ -46,10 +45,10 @@ command -v say >/dev/null || fail "needs macOS 'say' to make the spoken segment"
 WORK="$(mktemp -d -t smoke_group_talk.XXXX)"
 echo "== smoke-group-talk: $ENV ($URL) =="
 
-TOKEN="$(curl -sS -X POST "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$FIREBASE_WEB_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d "{\"email\":\"$TEACHER_EMAIL\",\"password\":\"$TEACHER_PASSWORD\",\"returnSecureToken\":true}" \
-  | json "d.get('idToken') or ''")"
+# The env's OWN Firebase key (a dev-project token is refused on test/prod with
+# 401, which the other smoke scripts' hardcoded dev key does not show).
+TOKEN="$(TEACHER_EMAIL="$TEACHER_EMAIL" TEACHER_PASSWORD="$TEACHER_PASSWORD" \
+  "$(dirname "$0")/mint-test-teacher-token.sh" "$ENV" 2>/dev/null | tail -1)"
 [ -n "$TOKEN" ] || fail "could not sign in as $TEACHER_EMAIL"
 ok "signed in as $TEACHER_EMAIL"
 T=(-H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json")
