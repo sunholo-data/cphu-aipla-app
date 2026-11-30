@@ -140,6 +140,48 @@ export function writeStoredGroupSession(session: PersistedGroupSession): void {
     ANON_GROUP_TOKEN_STORAGE_KEY,
     JSON.stringify(session),
   );
+  // A new session (a join, or a refresh that succeeded) ends any "ended".
+  window.sessionStorage.removeItem(ANON_GROUP_ENDED_STORAGE_KEY);
+}
+
+/**
+ * Marks that THIS TAB's group session ended for good: the code was revoked or
+ * ran out (a "Try as student" preview lasts one day). Tab-scoped, like the
+ * token.
+ *
+ * Why it exists: once the token is gone, `getIdToken` used to fall through to
+ * Firebase, and a teacher is always signed in to Firebase in the browser where
+ * they pressed "Try as student". The student page then kept running on the
+ * TEACHER's login: on 2026-11-27 a preview tab left open overnight sent 248
+ * group-pulse calls that 404'd as "not a group-auth user" and sim pushes that
+ * 500'd as "session does not belong to user", and the page said nothing. With
+ * the marker set, the group-scoped token lookup returns null instead, and the
+ * chat page shows that the session has ended.
+ */
+export const ANON_GROUP_ENDED_STORAGE_KEY = "aitana:anon_group_ended";
+
+export interface EndedGroupSession {
+  group_code: string | null;
+}
+
+export function markGroupSessionEnded(groupCode: string | null | undefined): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(
+    ANON_GROUP_ENDED_STORAGE_KEY,
+    JSON.stringify({ group_code: groupCode ?? null }),
+  );
+}
+
+export function readEndedGroupSession(): EndedGroupSession | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.sessionStorage.getItem(ANON_GROUP_ENDED_STORAGE_KEY);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<EndedGroupSession>;
+    return { group_code: typeof parsed.group_code === "string" ? parsed.group_code : null };
+  } catch {
+    return { group_code: null };
+  }
 }
 
 /** Clear the persisted session (used by clearStoredToken + markExpired). */

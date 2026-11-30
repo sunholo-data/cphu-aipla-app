@@ -19,6 +19,7 @@ import {
 import { type Firestore, getFirestore } from "firebase/firestore";
 import {
   isAnonymousGroupAuthMode,
+  readEndedGroupSession,
   readStoredGroupSessionRaw,
 } from "@/lib/anonymousGroupAuth";
 import {
@@ -103,6 +104,10 @@ export async function getIdToken(): Promise<string | null> {
   // If no session exists, fall through: LOCAL_MODE can still supply the
   // workshop stub for teacher routes that don't require a group session.
   if (isAnonymousGroupAuthMode()) {
+    // This tab's group session ended (code revoked, preview ran out): send no
+    // token rather than whoever is signed in to Firebase in this browser — on a
+    // "Try as student" tab that is the teacher (markGroupSessionEnded).
+    if (readEndedGroupSession()) return null;
     // Read WITHOUT the expiry purge so an at/near-expiry token can still be
     // refreshed (the refresh endpoint accepts an expired-but-valid-signature
     // token). If it's safely in-window, use it as-is; otherwise refresh first

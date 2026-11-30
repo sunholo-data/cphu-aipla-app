@@ -201,6 +201,26 @@ class TestHappyPath:
     @patch("protocols.iframe_context_routes.get_session_service")
     @patch("protocols.iframe_context_routes.skill_config")
     @patch("protocols.iframe_context_routes.get_session_index")
+    def test_session_owned_by_another_identity_is_403_not_500(self, mock_get_index, mock_skill_module, mock_get_svc):
+        """Agent Engine refuses a session whose owner is someone else; the
+        caller may READ it (gate 3) without owning it. Prod 2026-11-27: a
+        teacher's token on an expired preview tab — 500 with a traceback."""
+        mock_get_index.return_value = _make_index()
+        mock_skill_module.get_skill.return_value = _make_skill(
+            activated_servers=["ext-apps-map"],
+            context_write_servers=["ext-apps-map"],
+        )
+        svc = _mock_session_service()
+        svc.get_session = AsyncMock(side_effect=ValueError("Session sess-1 does not belong to user teacher-uid."))
+        mock_get_svc.return_value = svc
+
+        resp = _make_client("viewer").post("/api/sessions/sess-1/iframe-context", json=_HAPPY_BODY)
+        assert resp.status_code == 403, resp.text
+        svc.append_event.assert_not_awaited()
+
+    @patch("protocols.iframe_context_routes.get_session_service")
+    @patch("protocols.iframe_context_routes.skill_config")
+    @patch("protocols.iframe_context_routes.get_session_index")
     def test_writes_namespaced_state_when_authorized(self, mock_get_index, mock_skill_module, mock_get_svc):
         """End-to-end happy path: authed user, accessible session, server
         activated AND opted-in, payload within size cap → 204 + state

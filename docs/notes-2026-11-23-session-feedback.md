@@ -103,6 +103,34 @@ m@sunholo.com):
 Check the decision with `gcloud alpha quotas preferences describe <id>
 --project=aipla-prod-2026`: `grantedValue` moves when Google approves.
 
+**Both approved (checked 2026-11-30):** `grantedValue` 600 and 300.
+
+## Usage 27–30 November (added 2026-11-30)
+
+Read-only, prod. No classroom lesson ran in these days.
+
+- **29 Nov, 14:16–16:12:** class *Mat IPA (S)*, 2 groups, 67 short sessions
+  over a 2 × 2: tutors `sokratisk-tutor-ansigt` and `didaktisk-tutor-ansigt`
+  × two activities, 15–20 sessions each, ~2 student messages per session,
+  scripted-looking. **Probably a pilot of the tutor comparison from
+  [19 November](notes-2026-11-19.md)** (inferred, not confirmed). Replies
+  1.3 s on average, no errors.
+- **27 Nov and 30 Nov:** teachers previewing activities, a few turns each.
+- **Activity sheet (1.1.165):** no real use yet; the only API call was the
+  release check.
+- **A "Try as student" tab outlived its one-day preview code** (27 Nov).
+  The page then fell back to the teacher's own login: 248 group-pulse 404s
+  and 2 sim-push 500s over ~80 min, with nothing on screen. **Fixed
+  2026-11-30:** a tab whose group session ended sends no token and says the
+  session has ended; a write into a conversation owned by someone else is a
+  403, not a 500.
+- **19 Nov, same family, cause still open:** a preview tab
+  (`preview-cheery-tiger-84`) pushed sim state into the conversation of an
+  EARLIER preview (`preview-ivory-lynx-79`) from the same browser, ten times,
+  and sent no chat turn. The server picks a session per group, so the old id
+  came from the browser. Plausibly the "messages not being sent" in the
+  19 November notes. Needs a repro.
+
 ## 1. Sim text disappears on close and reopen
 
 **What happens.** When a student opens a sim, it fills the workspace. Closing it

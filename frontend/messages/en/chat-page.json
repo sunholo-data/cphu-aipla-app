@@ -33,7 +33,11 @@
     "error_busy": "AIPLA is busy right now. Wait a moment and try again.",
     "busyTitle": "AIPLA is busy right now",
     "busyBody": "Some of what you did may not have reached the tutor. Wait a moment, then carry on. If it happens again, tell your teacher and mention the time: {time}.",
-    "busyDismiss": "Close"
+    "busyDismiss": "Close",
+    "sessionEndedTitle": "This session has ended",
+    "sessionEndedBody": "Your group's code has run out or been switched off. Ask your teacher for the join link and join again.",
+    "previewEndedBody": "A “Try as student” preview lasts one day. Close this tab and open the activity again with “Try as student”.",
+    "joinAgain": "Join with a code"
   },
   "StageProgress": {
     "thinking": "Thinking…",

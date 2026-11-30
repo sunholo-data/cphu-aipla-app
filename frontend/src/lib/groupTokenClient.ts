@@ -26,6 +26,7 @@
 import {
   clearStoredGroupSession,
   isAnonymousGroupAuthMode,
+  markGroupSessionEnded,
   type PersistedGroupSession,
   readStoredGroupSessionRaw,
   writeStoredGroupSession,
@@ -94,6 +95,9 @@ export function refreshGroupSession(): Promise<PersistedGroupSession | null> {
         cache: "no-store",
       });
       if (resp.status === 401) {
+        // Terminal: mark the tab so getIdToken never borrows a Firebase
+        // (teacher) login in its place — see markGroupSessionEnded.
+        markGroupSessionEnded(current.group_code);
         clearStoredGroupSession();
         emit(null);
         return null;

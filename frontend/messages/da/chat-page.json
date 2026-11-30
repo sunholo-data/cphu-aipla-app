@@ -33,7 +33,11 @@
     "error_busy": "AIPLA har travlt lige nu. Vent et øjeblik, og prøv så igen.",
     "busyTitle": "AIPLA har travlt lige nu",
     "busyBody": "Noget af det, I lavede, nåede måske ikke frem til tutoren. Vent et øjeblik, og fortsæt så. Sker det igen, så sig det til jeres lærer og nævn klokken {time}.",
-    "busyDismiss": "Luk"
+    "busyDismiss": "Luk",
+    "sessionEndedTitle": "Sessionen er slut",
+    "sessionEndedBody": "Jeres gruppekode er udløbet eller slået fra. Bed jeres lærer om linket, og deltag igen.",
+    "previewEndedBody": "En forhåndsvisning med “Prøv som elev” varer én dag. Luk fanen, og åbn aktiviteten igen med “Prøv som elev”.",
+    "joinAgain": "Deltag med en kode"
   },
   "StageProgress": {
     "thinking": "Tænker…",

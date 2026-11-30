@@ -351,11 +351,27 @@ async def post_iframe_context(
     # index check above already proves the caller's authority; this is
     # purely the storage key.)
     session_service = get_session_service()
-    session = await session_service.get_session(
-        app_name=APP_NAME,
-        user_id=user.uid,
-        session_id=session_id,
-    )
+    try:
+        session = await session_service.get_session(
+            app_name=APP_NAME,
+            user_id=user.uid,
+            session_id=session_id,
+        )
+    except ValueError as exc:
+        # Reading a session (gate 3) is wider than writing into it: a class's
+        # teacher may read a group's conversation but is not its owner. Agent
+        # Engine refuses the write with "Session … does not belong to user …",
+        # which used to surface as a 500 (prod 2026-11-19 and 2026-11-27: a
+        # "Try as student" tab pushing into a conversation that belonged to a
+        # different preview group, then into one after its own code ran out).
+        if "does not belong to user" not in str(exc):
+            raise
+        log.info(
+            "iframe_context: session owned by another identity uid=%s session_id=%s",
+            user.uid,
+            session_id,
+        )
+        raise HTTPException(status_code=403, detail="This conversation belongs to another sign-in") from None
     if session is None:
         # Index exists but the ADK session is missing — typically a workbench
         # event that arrived BEFORE the agent's first run created the session

@@ -25,9 +25,12 @@ import { UploadDropZone } from "@/components/doc-browser/UploadDropZone";
 import type { ParsedDocument } from "@/hooks/useDocBrowser";
 import {
   isAnonymousGroupAuthMode,
+  PREVIEW_CODE_PREFIX,
+  readEndedGroupSession,
   readStoredGroupSession,
 } from "@/lib/anonymousGroupAuth";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOptionalAnonymousGroupAuth } from "@/contexts/AnonymousGroupAuthProvider";
 import type { User } from "@/lib/firebase";
 import { useSkillAgent, type StreamError } from "@/hooks/useSkillAgent";
 import { useSkillMeta } from "@/hooks/useSkillMeta";
@@ -190,6 +193,26 @@ function SurfaceSessionLifecycle({ sessionId }: { sessionId: string | null }) {
   return null;
 }
 
+function GroupSessionEnded({ groupCode }: { groupCode: string | null }) {
+  const t = useT("ChatPage");
+  const preview = (groupCode ?? "").startsWith(PREVIEW_CODE_PREFIX);
+  return (
+    <div
+      role="alert"
+      data-testid="group-session-ended"
+      className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm"
+    >
+      <p className="text-base font-semibold">{t("sessionEndedTitle")}</p>
+      <p className="max-w-md text-muted-foreground">{preview ? t("previewEndedBody") : t("sessionEndedBody")}</p>
+      {preview ? null : (
+        <Link className="underline" href="/group">
+          {t("joinAgain")}
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export default function ChatPage({
   params,
 }: {
@@ -210,6 +233,14 @@ export default function ChatPage({
   useEffect(() => {
     if (!loading && !user) router.replace("/");
   }, [loading, user, router]);
+
+  // The group's code was revoked or ran out while the page was open. Say so,
+  // and unmount the workspace, rather than leave a page whose calls now carry
+  // no token (see markGroupSessionEnded).
+  const group = useOptionalAnonymousGroupAuth();
+  if (group?.status === "expired") {
+    return <GroupSessionEnded groupCode={group.groupCode ?? readEndedGroupSession()?.group_code ?? null} />;
+  }
 
   if (loading || resolving) {
     return <div className="p-6 text-sm text-muted-foreground">{t("loading")}</div>;

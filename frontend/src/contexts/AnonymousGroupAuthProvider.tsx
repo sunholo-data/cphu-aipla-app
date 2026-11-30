@@ -38,6 +38,7 @@ import {
 
 import {
   clearStoredGroupSession,
+  markGroupSessionEnded,
   normalizeGroupCode,
   type PersistedGroupSession,
   readStoredGroupSession,
@@ -264,6 +265,7 @@ export function AnonymousGroupAuthProvider({ children }: { children: ReactNode }
       });
       if (resp.status === 401) {
         // The code itself is revoked/expired — only a fresh code recovers.
+        markGroupSessionEnded(current.group_code);
         setStatus("expired");
         return;
       }
@@ -335,6 +337,12 @@ export function AnonymousGroupAuthProvider({ children }: { children: ReactNode }
       {children}
     </AnonymousGroupAuthContext.Provider>
   );
+}
+
+/** The group-auth state, or null outside anonymous-group mode. For shared
+ *  pages (the chat page serves teachers too) that must not throw. */
+export function useOptionalAnonymousGroupAuth(): AnonymousGroupAuthContextValue | null {
+  return useContext(AnonymousGroupAuthContext);
 }
 
 export function useAnonymousGroupAuth(): AnonymousGroupAuthContextValue {
