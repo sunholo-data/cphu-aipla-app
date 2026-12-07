@@ -138,22 +138,45 @@ for ENV in "${ENVS[@]}"; do
   #    unchanged, so every role-presence check stayed green while every tutor
   #    chat 403'd for two days. Test and dev, with the identical binding, still
   #    answered 200 — the enforcement rolled out per project. Only a real call
-  #    witnesses it. "Cannot check" fails too: a check that cannot mint or cannot
-  #    read the engine id must not read as healthy.
+  #    witnesses it.
+  #
+  #    6a (anywhere, incl. CI): the binding exists. Cheap; catches an env cut or
+  #    a "tidy-up" that drops it. Not sufficient on its own — see above.
+  #    6b (where the caller may impersonate the runtime SA — an operator laptop):
+  #    the real call. In Cloud Build the caller is aipla-terraform@, which cannot
+  #    and should not act as the runtime SA, so 6b reports SKIP there — named,
+  #    never "ok". A 403 fails; any other answer fails as CANNOT CHECK.
   RUNTIME_SA="aipla-v6@${PROJECT}.iam.gserviceaccount.com"
+  RUNTIME_ROLES="$(gcloud projects get-iam-policy "${PROJECT}" \
+    --flatten='bindings[].members' --filter="bindings.members:serviceAccount:${RUNTIME_SA}" \
+    --format='value(bindings.role)' 2>/dev/null)"
+  if [ -z "${RUNTIME_ROLES}" ]; then
+    echo "  FAIL CANNOT CHECK ${RUNTIME_SA}'s roles (policy unreadable, or it holds none)"
+    fail=1
+  elif echo "${RUNTIME_ROLES}" | grep -qx 'roles/aiplatform.sessionUser'; then
+    echo "  ok   runtime SA holds roles/aiplatform.sessionUser"
+  else
+    echo "  FAIL runtime SA lacks roles/aiplatform.sessionUser — every tutor chat will 403. Fix:"
+    echo "         gcloud projects add-iam-policy-binding ${PROJECT} --member=serviceAccount:${RUNTIME_SA} --role=roles/aiplatform.sessionUser --condition=None"
+    fail=1
+  fi
+
   ENGINE="$(gcloud secrets versions access latest --secret=AGENT_ENGINE_ID \
     --project="${PROJECT}" 2>/dev/null | grep -oE '[0-9]+$')"
   SA_TOKEN="$(gcloud auth print-access-token \
     --impersonate-service-account="${RUNTIME_SA}" 2>/dev/null)"
-  if [ -z "${ENGINE}" ] || [ -z "${SA_TOKEN}" ]; then
-    echo "  FAIL CANNOT CHECK session access (engine id read: ${ENGINE:-no}; impersonate ${RUNTIME_SA}: $([ -n "${SA_TOKEN}" ] && echo yes || echo no))"
+  if [ -z "${SA_TOKEN}" ]; then
+    echo "  SKIP live sessions.list as the runtime SA — this caller cannot impersonate it"
+    echo "         (expected in Cloud Build; run 'make check-iam-posture' from an operator laptop)"
+  elif [ -z "${ENGINE}" ]; then
+    echo "  FAIL CANNOT CHECK session access — AGENT_ENGINE_ID secret unreadable"
     fail=1
   else
     CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
       -H "Authorization: Bearer ${SA_TOKEN}" \
       "https://europe-west1-aiplatform.googleapis.com/v1beta1/projects/${PROJECT}/locations/europe-west1/reasoningEngines/${ENGINE}/sessions?pageSize=1")"
     case "${CODE}" in
-      200) echo "  ok   runtime SA can list Agent Engine sessions" ;;
+      200) echo "  ok   runtime SA can list Agent Engine sessions (live call)" ;;
       403)
         echo "  FAIL runtime SA gets 403 on sessions.list — every tutor chat is failing. Fix:"
         echo "         gcloud projects add-iam-policy-binding ${PROJECT} --member=serviceAccount:${RUNTIME_SA} --role=roles/aiplatform.sessionUser --condition=None"
