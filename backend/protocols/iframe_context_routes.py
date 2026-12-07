@@ -418,6 +418,20 @@ async def post_iframe_context(
     ledger = _ledger_delta(body, session, user)
     if ledger is not None:
         state_delta.update(ledger)
+    if body.label:
+        # A card moment ("shared with the AI") also goes on a short list beside
+        # the latest-value key, so the NEXT push cannot erase it (2026-12-07: a
+        # mission answer was overwritten by the next mission's start 1.5 s later).
+        from adk.sim_moments import append as append_moment
+        from adk.sim_moments import moments_key
+
+        mkey = moments_key(body.server_id)
+        state_delta[mkey] = append_moment(
+            (getattr(session, "state", None) or {}).get(mkey),
+            label=body.label,
+            structured_content=body.structured_content,
+            at=state_value["_pushedAt"],
+        )
     actions = EventActions(state_delta=state_delta)
     event = Event(
         invocation_id=f"iframe_context_{int(time.time() * 1000)}",

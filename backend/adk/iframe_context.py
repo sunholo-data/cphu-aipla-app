@@ -107,6 +107,34 @@ def _ledger_prose(suffix: str, state: dict[str, Any], since: float | None) -> st
         return None
 
 
+def _moments_prose(suffix: str, state: dict[str, Any], since: float | None) -> str | None:
+    """The sim's recent card moments (``adk.sim_moments``) as prose, or None.
+
+    Keyed by server, so they are shown once, under that server's first tool."""
+    server_id, _, tool = suffix.partition(".")
+    try:
+        from adk.sim_moments import moments_key, render
+
+        moments = state.get(moments_key(server_id))
+        if moments is None:
+            return None
+        # One block per server: attach to the first of its tools in sort order.
+        first_tool = min(
+            (
+                k[len(_NAMESPACE_PREFIX) + len(server_id) + 1 :]
+                for k in state
+                if k.startswith(f"{_NAMESPACE_PREFIX}{server_id}.")
+            ),
+            default=tool,
+        )
+        if tool != first_tool:
+            return None
+        return render(moments, since=since)
+    except Exception:
+        _log.warning("iframe_context: sim moments render failed for %s", server_id, exc_info=True)
+        return None
+
+
 #: 1.1.164 M2 — the writing sheets, as the CURRENT version. They used to reach the
 #: prompt as a raw JSON dump under the generic "iframe context" framing, while the
 #: conversation above held every earlier "Ask for feedback" draft in full. Nothing
@@ -165,17 +193,16 @@ def _format_block(items: list[tuple[str, Any]], state: dict[str, Any] | None = N
         # Strip the prefix so the key shown is `server.tool`
         suffix = key[len(_NAMESPACE_PREFIX) :]
         prose = _writing_prose(value) if suffix == _WRITING_KEY else _ledger_prose(suffix, state or {}, since)
-        if prose is not None:
-            lines.append(f"## {suffix}\n{prose}")
-            continue
-        if isinstance(value, dict):
-            value = {k: v for k, v in value.items() if k not in _HOST_FIELDS}
-        # Pretty-print the value; default=str handles datetime etc.
-        try:
-            rendered = json.dumps(value, indent=2, default=str, sort_keys=True)
-        except (TypeError, ValueError):
-            rendered = repr(value)
-        lines.append(f"## {suffix}\n{rendered}")
+        if prose is None:
+            if isinstance(value, dict):
+                value = {k: v for k, v in value.items() if k not in _HOST_FIELDS}
+            # Pretty-print the value; default=str handles datetime etc.
+            try:
+                prose = json.dumps(value, indent=2, default=str, sort_keys=True)
+            except (TypeError, ValueError):
+                prose = repr(value)
+        moments = _moments_prose(suffix, state or {}, since)
+        lines.append(f"## {suffix}\n{prose}" + (f"\n\n{moments}" if moments else ""))
     contents = "\n\n".join(lines)
     return _BLOCK_TEMPLATE.format(contents=contents)
 
@@ -262,7 +289,7 @@ def wrap_with_iframe_context(
                 mcp_keys,
             )
         since = None
-        if any(k.startswith("mcp_app_ledger.") for k in state):
+        if any(k.startswith(("mcp_app_ledger.", "mcp_app_moments.")) for k in state):
             try:
                 since = last_tutor_reply_at(ctx.session)
             except Exception:
