@@ -1695,6 +1695,50 @@ user turn. A constant id is **not** safe: ADK orders invocations by first
 appearance, and a constant id would pull every compaction range back to the
 session start.
 
+## 53. Google moved the Agent Engine session permissions out of `aiplatform.user`, and enforces it per project without notice
+
+**What hurt.** Prod began returning `403 PERMISSION_DENIED: Permission
+'aiplatform.sessions.list' denied on resource …/reasoningEngines/<id> (or it may
+not exist)` on 2026-12-05 at 21:48 UTC. We had not deployed or changed any IAM.
+Every tutor chat and every sim push failed for two days, and we found it in the
+middle of a live demo. `sessions.list/get/create/update` and `sessionEvents.*`
+now live only in `roles/aiplatform.sessionUser`. `aiplatform.user` and
+`aiplatform.serviceAgent` keep just `sessions.run`. Test and dev had the same
+binding and kept answering 200: test flipped on 2026-12-07 and dev had not
+flipped by then.
+
+**Fixed here** (`cbbfee46`). The role is in Terraform `runtime_roles`, in the dev
+bootstrap and in `verify_infra`, and it was granted by hand on all three envs on
+2026-12-07. `make check-iam-posture` now calls `sessions.list` as the runtime
+SA, because a role-presence check passed for the whole outage.
+
+**Upstream:** ported as
+[platform-source#243](https://github.com/sunholo-data/platform-source/pull/243)
+(the `verify_infra` role list and the infra doc). **That PR cannot prevent the
+outage on its own.** The runtime-SA grants live in upstream's bootstrap infra.
+On 2026-12-07, `aitana-v6@` on all three `aitana-multivac-*` projects held only
+`aiplatform.user`.
+
+## 54. A sim's card moment is erased by its next push, so the tutor cannot see an answer once the sim moves on
+
+**What hurt.** On 2026-12-07, during a live demo, a group completed Mission 1 of
+`sol-jord-maane` with a written answer. The sim started Mission 2 1.5 s later,
+and that push replaced the completion on the one latest-value key. Asked about
+the answer, the tutor said "you haven't told me what you wrote yet", even though
+the student had been shown a "shared with the AI" card for it.
+
+**Fixed here** (`6b96c013`, `backend/adk/sim_moments.py`). Every push that
+carries a card `label` is also appended (label plus `detail`) to a bounded
+`mcp_app_moments.<sim>` list, for every sim and with no opt-in. The list is
+rendered under the sim in the tutor's block, with moments after the last reply
+marked NEW.
+
+**Upstream: open, needs authoring rather than a copy.** Upstream's route has no
+card `label` (that arrived here in 1.1.34), and its `iframe_context.py` has been
+re-architected around `compose_instruction_providers`. Any upstream MCP App
+that pushes an event and then moves on has the same overwrite, so the fix
+belongs there in its own shape.
+
 ## Backlog (likely additions as v0.1 sprint continues)
 
 - M5 may surface IAM bindings the bootstrap script should add
