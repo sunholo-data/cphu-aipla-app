@@ -121,6 +121,7 @@ ensure_sa() {
     roles/run.admin                           # deploy Cloud Run services (M5)
     roles/datastore.user
     roles/aiplatform.user
+    roles/aiplatform.sessionUser              # Agent Engine sessions — no longer inside aiplatform.user (2026-12-05 outage)
     roles/secretmanager.secretAccessor
     roles/cloudtrace.agent
     roles/logging.logWriter

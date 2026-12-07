@@ -47,6 +47,7 @@ _REQUIRED_ROLES = [
     "roles/datastore.user",
     "roles/storage.objectAdmin",
     "roles/aiplatform.user",
+    "roles/aiplatform.sessionUser",  # Agent Engine sessions; split out of aiplatform.user
     "roles/secretmanager.secretAccessor",
     "roles/cloudtrace.agent",
     "roles/monitoring.metricWriter",

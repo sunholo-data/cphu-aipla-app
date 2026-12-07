@@ -129,6 +129,42 @@ for ENV in "${ENVS[@]}"; do
     echo "  INFO ownership degrade not yet adopted — project_owners held back in tfvars"
     echo "         pending: authenticate as mark.edmondson@ind.ku.dk to prove break-glass"
   fi
+
+  # 6. The runtime SA can actually READ chat sessions — asked of the API AS that
+  #    SA, not inferred from its role list.
+  #
+  #    2026-12-05: Google moved sessions.list/get/create + sessionEvents.* out of
+  #    roles/aiplatform.user and began enforcing that on prod. The role list was
+  #    unchanged, so every role-presence check stayed green while every tutor
+  #    chat 403'd for two days. Test and dev, with the identical binding, still
+  #    answered 200 — the enforcement rolled out per project. Only a real call
+  #    witnesses it. "Cannot check" fails too: a check that cannot mint or cannot
+  #    read the engine id must not read as healthy.
+  RUNTIME_SA="aipla-v6@${PROJECT}.iam.gserviceaccount.com"
+  ENGINE="$(gcloud secrets versions access latest --secret=AGENT_ENGINE_ID \
+    --project="${PROJECT}" 2>/dev/null | grep -oE '[0-9]+$')"
+  SA_TOKEN="$(gcloud auth print-access-token \
+    --impersonate-service-account="${RUNTIME_SA}" 2>/dev/null)"
+  if [ -z "${ENGINE}" ] || [ -z "${SA_TOKEN}" ]; then
+    echo "  FAIL CANNOT CHECK session access (engine id read: ${ENGINE:-no}; impersonate ${RUNTIME_SA}: $([ -n "${SA_TOKEN}" ] && echo yes || echo no))"
+    fail=1
+  else
+    CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
+      -H "Authorization: Bearer ${SA_TOKEN}" \
+      "https://europe-west1-aiplatform.googleapis.com/v1beta1/projects/${PROJECT}/locations/europe-west1/reasoningEngines/${ENGINE}/sessions?pageSize=1")"
+    case "${CODE}" in
+      200) echo "  ok   runtime SA can list Agent Engine sessions" ;;
+      403)
+        echo "  FAIL runtime SA gets 403 on sessions.list — every tutor chat is failing. Fix:"
+        echo "         gcloud projects add-iam-policy-binding ${PROJECT} --member=serviceAccount:${RUNTIME_SA} --role=roles/aiplatform.sessionUser --condition=None"
+        fail=1
+        ;;
+      *)
+        echo "  FAIL CANNOT CHECK session access — sessions.list answered HTTP ${CODE}"
+        fail=1
+        ;;
+    esac
+  fi
 done
 
 echo

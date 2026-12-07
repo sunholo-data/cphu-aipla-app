@@ -33,6 +33,11 @@ locals {
     "roles/run.admin", # deploy Cloud Run services (M5)
     "roles/datastore.user",
     "roles/aiplatform.user",
+    # Agent Engine sessions (the chat history store). Google moved
+    # sessions.list/get/create/update + sessionEvents.* OUT of aiplatform.user;
+    # prod began enforcing it on 2026-12-05 and every tutor chat 403'd for two
+    # days. Do not drop this as "covered by aiplatform.user" — it is not.
+    "roles/aiplatform.sessionUser",
     "roles/secretmanager.secretAccessor",
     "roles/cloudtrace.agent",
     "roles/logging.logWriter",
