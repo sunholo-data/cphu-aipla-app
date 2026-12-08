@@ -1,6 +1,6 @@
 # What a sim tells the tutor, the student and the report — a declared sim record, quiet state, and a report that counts
 
-**Status:** **M1–M3 released: on test and prod since v0.1.106 (2026-11-05)**, and in v0.1.118; M0 and M4–M6 open — **1.1.155**. **2026-12-07:** a fix beside the ledger, card moments kept for every sim (`6b96c013`), is **on dev only** and reaches test and prod with the next tag and `make promote`. See [Addendum 2026-12-08](#addendum-2026-12-08--card-moments-survive-the-next-push). M1 also covers the card half of [1.1.154 M2](tutor-pacing-and-reactivity.md). Every sim mounted in the generic frame was checked: each one labels its deliberate commits (run/play/reading/commit/show_value/complete), so only state syncs, pause, stop, reset and open lose their cards.
+**Status:** **M1–M3 released: on test and prod since v0.1.106 (2026-11-05)**, and in v0.1.118; M0 and M4–M6 open — **1.1.155**. **2026-12-07:** a fix beside the ledger, card moments kept for every sim (`6b96c013`), is **released in v0.1.119, on test and prod since 2026-12-08**. See [Addendum 2026-12-08](#addendum-2026-12-08--card-moments-survive-the-next-push). M1 also covers the card half of [1.1.154 M2](tutor-pacing-and-reactivity.md). Every sim mounted in the generic frame was checked: each one labels its deliberate commits (run/play/reading/commit/show_value/complete), so only state syncs, pause, stop, reset and open lose their cards.
 
 **M2** adds `ArtefactRecord` (`db/models/artefact.py`, `extra="forbid"`, with event names checked against `eventVocabulary`), `kettle-efficiency.yaml`'s `record:`, and `tutorTurnOn` in `public()`. That is the only part of the record the client sees, and the frame honours it through `mapArtefactKindForTutorTurn`, so the kettle's Run no longer takes the proactive cooldown. **M3** adds `adk/sim_ledger.py`. It is appended in the same `state_delta` as the latest-value key (`protocols/iframe_context_routes.py:_ledger_delta`) and rendered by `iframe_context._format_block`, which also drops `_label` / `_pushedAt` for every sim. Since-last-reply comes from the session's last tutor TEXT event (`iframe_context.last_tutor_reply_at`). Tests: `test_sim_ledger.py`, `test_sim_ledger_reaches_the_tutor.py` (the F3 bug, through the real route), and `test_artefact_catalogue.py`.
 
@@ -427,8 +427,7 @@ still makes no card.
 to about 18,000 characters to every turn (12 × 1,500). Not measured on a real
 lesson.
 
-**Status: on dev only.** `6b96c013` is not in v0.1.118. It reaches test and prod
-with the next tag and `make promote`. No seed is needed.
+**Status: released in v0.1.119** (tagged and promoted to prod 2026-12-08). `6b96c013` was not in v0.1.118. No seed was needed.
 
 **Upstream:** [docs/upstream-feedback.md](../../../upstream-feedback.md) entry 54,
 open. Upstream's route has no card `label`, and its `iframe_context.py` is
