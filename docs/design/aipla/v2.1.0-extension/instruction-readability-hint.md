@@ -219,6 +219,25 @@ say so.
 - A Python twin for the co-pilot to check its own drafts. The hint fires after
   any draft is applied, which covers the need.
 
+## Part 2 — the tutor's own replies (added 2026-12-08)
+
+M asked the same day whether a reading score could peg the tutor's replies,
+which are too long. That is designed in
+[1.1.171 tutor-prompt-coherence](tutor-prompt-coherence.md), §4 *Verbosity*.
+Two lines in *Out of scope* above are now taken on there, and nothing in this
+doc changes:
+
+- **Scoring the tutor's replies** is 1.1.171 M4 (measure every reply) and M8
+  (show it per approach in the comparison view).
+- **A Python twin** of `lix()` is 1.1.171's `backend/analytics/readability.py`.
+  It uses the same text rules as this doc. Both test suites read **one set of
+  test vectors**; whichever doc ships first writes the file.
+
+One difference to know: a single tutor reply is usually under the 40-word
+floor here, so 1.1.171 computes LIX on a **pool** of replies (a session, an
+arm), not per reply. It uses LIX as a measure, not as an instruction to the
+model.
+
 ## Open decisions
 
 | Question | Who decides | Options | Recommendation | What it blocks |

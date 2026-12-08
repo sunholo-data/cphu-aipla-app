@@ -1,12 +1,59 @@
 # Pacing and reactivity — a reply you can read, a draft nobody interrupts, and cards that mean something
 
-**Status:** **Design (OPEN)** — **1.1.154**
-**Priority:** **P1** for M1–M3 (every student meets them on every turn; cheap, frontend-only) · **P2** for M4–M6 (they need a decision from M or JB first). Not gated by the Google DPA, except M6's measurement, which calls Gemini on dev
-**Estimated:** ~5d phased (M0 evidence ~0.25d, M runs the SQL · M1 never interrupt a draft ~0.5d · M2 honest, coalesced trust cards ~0.75d · M3 paced reveal ~0.75d · M4 proactive budget as data ~0.5d · M5 sim pace standard ~0.75d · M6 model-tier measurement + per-skill thinking budget ~1d · M7 release + re-measure ~0.25d)
+**Status:** **Design (OPEN)** — **1.1.154**. **2026-12-08:** M decided open question 1 (per teaching approach, not per skill), so **M4 is superseded by [1.1.162](../v2.1.0-extension/tutor-interjects.md)**. M1 is **not built** and is now a hard prerequisite of 1.1.162. M2's card half shipped as 1.1.155 M1. See [Decisions 2026-12-08](#decisions-2026-12-08)
+**Last Updated:** 2026-12-08
+**Priority:** **P1** for M1–M3 (every student meets them on every turn; cheap, frontend-only) · **P2** for M4–M6 (they need a decision from M or JB first). Not gated by the Google DPA, except M6's measurement, which calls Gemini on dev. **2026-12-08:** M1 is P1 on its own account and as 1.1.162's prerequisite; M4 is superseded
+**Estimated:** ~5d phased (M0 evidence ~0.25d, M runs the SQL · M1 never interrupt a draft ~0.5d · M2 honest, coalesced trust cards ~0.75d · M3 paced reveal ~0.75d · M4 proactive budget as data ~0.5d · M5 sim pace standard ~0.75d · M6 model-tier measurement + per-skill thinking budget ~1d · M7 release + re-measure ~0.25d). **2026-12-08:** ~4.25d remain — M4 (0.5d) is superseded and M2's card half (~0.25d of it) shipped as 1.1.155 M1. At M's 2.5 days/week, M1 alone is about a day of calendar time and gates 1.1.162
 **Scope:** Frontend: `app/chat/[...path]/page.tsx` (composer lock, proactive trigger), `components/chat/StreamingBubble.tsx` + a new `lib/pacedReveal.ts`, `components/workspace/GenericArtefactFrame.tsx` (`cardLabel`), `hooks/useHumanToolEvents.ts` (coalescing). Backend: `protocols/proactive_routes.py` (one gate, one config read), `db/models/__init__.py` (`SkillConfig`: one optional field), `adk/agent.py` (`_resolve_thinking_budget` gains a per-skill override), `admin/platform_seed.py` (parse the new frontmatter keys). Sims: `kettle-efficiency` and `phase-change` (a speed control). Docs: `.claude/skills/mcp-app-artefact/resources/authoring-prompt.md` (+ `make sim-prompt`). Bench: `scripts/bench-tutor-discrimination.py` (a latency column and a thinking-budget arm). No schema change to activities, no new authoring surface
 **Dependencies:** [1.1.105 tutor-turn-taking-and-closure](tutor-turn-taking-and-closure.md) (open, **the content of a turn**, which this doc does not touch); [1.1.90 bounded-tutoring-answer-trees](bounded-tutoring-answer-trees.md) (the question budget, a sibling problem); [proactive-sim-reactive-tutor](implemented/proactive-sim-reactive-tutor.md) (**shipped**: the gates M1 and M4 extend); [1.1.149 tutor-directs-to-workbench](tutor-directs-to-workbench.md) (implemented, unreleased: the per-turn nudge, which raises how often the tutor mentions the workbench); [1.1.53 group-shared-session-sync](group-shared-session-sync.md) (the queued-message mechanism M1 reuses); [1.1.142 retry-then-escalate](retry-then-escalate.md) (`tutor_chain`, which M6 must not break; and its **open M3**, per-activity `modelTier: smart`, which is the per-activity half of the tier question M6 measures); the **maths-tool** and **Elkedel / sim class report** docs written the same day from the same notes (siblings: see [What this doc deliberately does not do](#what-this-doc-deliberately-does-not-do))
 **Created:** 2026-10-22
 **Source:** [notes-2026-10-22.md](../../../notes-2026-10-22.md) — M, verbatim: *"needs to be more reactive to the student (Although a flood of notifications). graphs moving too fast."* · *"we have consensus if the model is smarter not fast - the strema is so fast that it outputs one big blob and it was."* · *"the students were trying to answer."* · *"use a smarter model?"*
+
+## Decisions 2026-12-08
+
+**Open question 1 is decided, in a different shape from this doc's
+recommendation.** M, 2026-12-08: *yes, the tutor should react to sim events, but
+configurable per **teaching approach***, not a global or per-skill switch. Some
+approaches call for it and others do not.
+
+- The recommendation below (*"`concept-dialogue` opts in … for `completion` and
+  `measurement_commit` only"*, [The proactive budget](#the-proactive-budget-g4))
+  is **not taken**. It is kept as written.
+- Evidence it was needed: on prod on 23 November, a teacher-built activity made
+  84 gate checks and 0 proactive turns, because gate 2 answered *skill opted
+  out* (`protocols/proactive_routes.py:373-379`;
+  [notes-2026-11-23-session-feedback.md](../../../notes-2026-11-23-session-feedback.md),
+  row 4). That confirms F4 and H3.
+- **Where the switch lives:** an optional `interjection:` block on the teaching
+  approach (`backend/frameworks/*.yaml`), designed in
+  [1.1.162 tutor-interjects](../v2.1.0-extension/tutor-interjects.md). It
+  chooses the triggers (sim events, workbench entries, idle, stuck, group talk),
+  the spacing and the caps. No block means today's behaviour, byte for byte.
+- M also decided there that interjection is a **research variable**: every
+  proactive turn is logged with its trigger.
+
+**A finding that changes this doc's recommendation even on its own terms**
+(checked 2026-12-08). Table, calculator and writing entries already reach the
+gate as `measurement_commit`: their kinds end in `.commit` and `commit` is a
+measurement keyword (`frontend/src/lib/proactiveEventCheck.ts:68-71`, `:148`).
+So opting `concept-dialogue` in to `measurement_commit` would also have given a
+tutor turn per table cell, held back only by the 30 s cooldown. 1.1.162 M5
+separates them.
+
+**What is still a prerequisite, what is superseded, what is unchanged:**
+
+| Milestone | State on 2026-12-08 | Relation to 1.1.162 |
+|---|---|---|
+| M0 evidence | **Partly done** for 23 November: H3 confirmed (above). Q2–Q4 not run | — |
+| **M1 never interrupt a draft** | **Not built.** `app/chat/[...path]/page.tsx:1281` still sets `inputDisabled = isLoading \|\| error !== null`; `onProactiveTrigger` (`:1322-1331`) sends without looking at the composer. (The line numbers in F2 and M1 below have drifted from `:1190`, `:1231-1240`.) | **Hard prerequisite.** 1.1.162 does not start before it. 1.1.162 also extends it from the tab to the group: no proactive turn while *any* device of the group is composing |
+| M2 honest, coalesced cards | **Card half shipped** as [1.1.155](sim-context-and-class-report.md) M1: `cardLabel` returns null without a `label` (`components/workspace/GenericArtefactFrame.tsx:101-104`). **Card coalescing not built** (`hooks/useHumanToolEvents.ts` has none). The push coalescing at `GenericArtefactFrame.tsx:44` (`PUSH_COALESCE_MS`, 2026-11-26) is a quota fix for pushes, not this | Independent. Still worth doing: more tutor turns make a noisy chat worse |
+| M3 paced reveal | Not built | Independent |
+| **M4 proactive budget as data** | Not built | **Superseded.** The per-skill `proactiveMinSpacingSeconds` and `proactiveEventKinds` are not built; spacing, kinds and caps live on the approach. The skill keeps a ceiling: `proactiveMaxPerSession` (exists) and whether it is a tutor at all |
+| M5 sim pace | Not built (`kettle-efficiency` `TIME_SCALE = 30`, `phase-change` `TIME_SCALE = 40`, unchanged) | Independent |
+| M6 model tier | **The per-skill key exists**, from another project: `thinkingBudget` on the skill (`db/models/__init__.py:81`, read at `adk/agent.py:336-338`), added for the sim workshop (`ff188264`). **The measurement is not run**, and the bench still records no latency | Independent |
+| M7 release + re-measure | — | Its "no reactive turn during a draft" check moves to 1.1.162 M6 as well |
+
+**Open question 1 is closed.** Open questions 2–5 are unchanged.
 
 ## Problem Statement
 
@@ -245,6 +292,13 @@ not this doc's (open question 1). The recommendation is to opt in for `completio
 tutor then reacts to a reading the student took, not to every press of *Run*. It
 interacts with 1.1.149's nudge, so it is measured with it (M7).
 
+> **Superseded 2026-12-08.** M decided per teaching approach, not per skill. The
+> whole of this section's budget, including the spacing field, moves to the
+> approach's `interjection:` block in
+> [1.1.162](../v2.1.0-extension/tutor-interjects.md). Also: `measurement_commit`
+> is not "rare" on a teacher-built activity, because table, calculator and
+> writing entries map to it (see [Decisions 2026-12-08](#decisions-2026-12-08)).
+
 ### Sim pace (G5)
 
 Every sim that animates simulated time offers **½× · 1× · 2×**, with the default chosen
@@ -313,6 +367,12 @@ previous row is an assistant turn answering an `[event_reactive:…]` sentinel, 
 
 ### M1 — never interrupt a draft (~0.5d)
 
+> **2026-12-08: not built, and now the hard prerequisite of
+> [1.1.162](../v2.1.0-extension/tutor-interjects.md).** Build it as below. Its
+> `composing` field on the gate request is the one 1.1.162 reads. 1.1.162 then
+> adds the group half (a draft on any device of the group blocks the turn), so
+> keep the field a plain boolean.
+
 - `onProactiveTrigger` drops the trigger when the composer is non-empty, and reports
   `composing: true` on the gate check (new optional field, logged, `extra="forbid"`
   updated).
@@ -346,6 +406,10 @@ previous row is an assistant turn answering an `[event_reactive:…]` sentinel, 
 - The first word stays at first token. `LatencyHUD` and `tFirstTextChunk` are unchanged.
 
 ### M4 — proactive budget as data (~0.5d)
+
+> **SUPERSEDED 2026-12-08** by [1.1.162](../v2.1.0-extension/tutor-interjects.md)
+> M1 (decision 1: per teaching approach). Do not build the skill fields below.
+> Kept as written.
 
 - `proactiveMinSpacingSeconds` on `SkillConfig`, parsed by `platform_seed.py`, read by
   gate 6. Default = today's 30 s, so there is no behaviour change.
@@ -429,6 +493,10 @@ the student's receipt and must not be lost wholesale), the `mcp-app-artefact` sk
 (artefact gates, 200 KB cap, `make sim-prompt`), and the 1.1.149 doc's implementation
 notes (the nudge interacts with M4).
 
+> **2026-12-08:** M4 is superseded by 1.1.162, so skip it. M1 comes first for a
+> second reason: 1.1.162 cannot start without it. M2 is half done (1.1.155 M1
+> removed the fallback; coalescing is left).
+
 Footguns that apply here: the Node-version `localStorage` leak (any composer test), the
 client-render allow-list (if a new card type is introduced, it is not), and the promote
 twin (avoided by design: M6 uses frontmatter, not an env var).
@@ -438,6 +506,9 @@ twin (avoided by design: M6 uses frontmatter, not an env var).
 1. **Should teacher-built activities react to the sim?** `concept-dialogue` currently
    never does (F4). The recommendation is to react to `completion` and
    `measurement_commit` only. This needs M and JB, and it interacts with 1.1.149's nudge.
+   — **Decided 2026-12-08 by M: yes, per teaching approach.** Designed in
+   [1.1.162](../v2.1.0-extension/tutor-interjects.md). Which approach reacts to
+   which kinds is JB/AR's, in that doc's starting-values table.
 2. **What latency will we accept for a smarter tutor?** The proposed rule is p50 ≤ 2 s,
    p90 ≤ 5 s on tutor turns, against the axiom's < 1 s. Is the axiom amended for tutor
    turns, or does it stand and M6 only picks among arms that meet it?

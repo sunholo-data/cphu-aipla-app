@@ -16,6 +16,11 @@ written concerns keep returning to the *årskarakter* (the year grade).
 JB asks for a discussion "at some point", including *whether this belongs in the
 project at all*. No design doc has been written yet, and nothing is scheduled.
 
+> **Update 2026-12-08.** M asked for every idea here to be designed:
+> [year-grade-portfolio.md](design/aipla/v2.1.0-extension/year-grade-portfolio.md)
+> (1.1.170, PROPOSED, for discussion with JB). Whether it belongs in the project
+> is still JB's call.
+
 ## JB's note (verbatim)
 
 > So, AIPLA is both learning and assessment, and I have been giving the thought of

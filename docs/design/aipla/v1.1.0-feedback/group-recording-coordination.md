@@ -1,6 +1,6 @@
 # Group recording coordination — one lesson, one recording
 
-**Status**: Planned — **not built**. Seen on prod in two lessons running (23 and 25 November 2026); see [Addendum 2026-12-08](#addendum-2026-12-08--november-evidence-and-the-code-today)
+**Status**: Planned — **not built**; Q1 and Q2 decided 2026-12-08 (one device per group is the rule; duplicates are never deleted). Seen on prod in two lessons running (23 and 25 November 2026); see [Addendum 2026-12-08](#addendum-2026-12-08--november-evidence-and-the-code-today)
 **Priority**: P1 — raised in urgency: since v0.1.118 the live tutor reads this transcript too (group-talk-to-tutor)
 **Estimated**: ~1.5–2d (was ~1d; the plan below now has a device id on every segment, the readers, and dictation to respect)
 **Scope**: Backend (a device id on each segment, a group-level lock, three transcript readers) + a small student-UI state
@@ -177,6 +177,11 @@ changes:
    The readers do not double up on a seeded two-device group.
 
 ### Decisions this now carries
+
+> **Decided by M, 2026-12-08:** Q1 — **one device per group is the rule**, not a
+> default a teacher can switch off. Q2 — **never delete** a duplicate recording:
+> the readers pick one run per overlap now (option a), and a `duplicate_of` mark
+> comes only if a study needs a clean count. Q3 stands as recommended.
 
 - **Q1 (M, with JB):** does any teacher want two capture points on purpose? Nothing
   in November suggests it. Both cases look accidental. **Recommendation:** make the

@@ -1,6 +1,6 @@
 # The live view says what each group has been doing in the last few minutes
 
-**Status**: **M0 + M1 + M3 + M4 RELEASED** — M0/M1/M3 first tagged in v0.1.114, M4 in v0.1.115; all in v0.1.118 (test + prod). M2 (per-group written synopsis) open. See [Addendum 2026-12-08](#addendum-2026-12-08--released) — **1.1.163**
+**Status**: **M0 + M1 + M3 + M4 RELEASED** — M0/M1/M3 first tagged in v0.1.114, M4 in v0.1.115; all in v0.1.118 (test + prod). M2 (per-group written synopsis) open; **decided 2026-12-08: M2 includes the live audio transcript as data.** See [Addendum 2026-12-08](#addendum-2026-12-08--released) — **1.1.163**
 **Last Updated**: 2026-12-08
 **Priority**: **P1**. Teachers like the live view and ask for the next step: *what is this group actually doing?* Today the answer is one word (*active / quiet / stuck*), and getting more means leaving the class page for the group report
 **Estimated**: **~3d** (M0 window query ~0.5d · M1 the "what they did" line, no model ~0.75d · M2 the one-paragraph synopsis ~0.75d · M3 the row opens in place ~0.5d · M4 the class summary is built from the synopses ~0.25d · M5 tests ~0.25d)
@@ -150,7 +150,7 @@ debounce and gate are unchanged.
   for groups stay in the browser, and the route takes a code, never a name.
 - **The model sees only what the report's narrative already sees.** No new
   data leaves the platform.
-- **The audio transcript is not in M2.** The report narrative uses it, so a
+- **~~The audio transcript is not in M2.~~ Reversed by M, 2026-12-08: it is in.** The synopsis written *while students work* uses the group's live transcript as data, so the AI can summarise what the group is doing and saying and help the teacher see it. The caution below still shapes *how*: the synopsis describes the discussion, it does not quote students, and the panel stays collapsed by default for projected screens. The original reasoning, kept for the record: The report narrative uses it, so a
   teacher seeing it is not new. But a synopsis of what a group *said aloud, two
   minutes ago, about each other* is a different thing to put on a projector
   than a report read afterwards. It is an M2b, behind a per-class switch,
@@ -271,7 +271,7 @@ through `useT`. Check it with `ui-guidelines-check`.
 - A group that did nothing costs no model call. Re-opening an unchanged group
   costs none either.
 - With the gate off or the cap reached, the panel still shows the counted line.
-- No student identity, no verbatim student text, no audio transcript in M2.
+- No student identity and no verbatim student text in M2. The audio transcript is read as data (decided 2026-12-08) but never quoted.
 
 ## What this doc deliberately does not do
 
@@ -292,6 +292,6 @@ is live on test and prod (2026-11-30). So the class summary on prod now reads ea
 group's last 10 minutes.
 
 **Still open:** M2, the per-group written synopsis. It is metered to the teacher, and
-the audio transcript stays out of it until JB gives a view. **Not checked:** whether
+**the audio transcript is now in it (M, 2026-12-08)**: the synopsis reads the group's live transcript as data, never quotes it. JB already agreed the tutor may use the transcript (group-talk-to-tutor, 2026-11-30); tell JB this extends that use to the teacher's synopsis. **Not checked:** whether
 the T1 guide paragraph has been re-seeded on prod (`make seed-guide-corpus`, by hand
 per env), so the in-product help may still read the old text.

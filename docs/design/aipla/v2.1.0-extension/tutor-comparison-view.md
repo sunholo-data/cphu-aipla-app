@@ -170,7 +170,7 @@ range, and *n*** (sessions). Means hide the long tail of short sessions.
 | **Tutor turns that ask** | share of tutor turns containing `?` | `chat_turns` | **A lexical proxy**, not a judged move. A rhetorical question counts |
 | **Tutor turns that tell** | share of tutor turns with ≥ 60 words and no `?` | `chat_turns` | **A lexical proxy** for a long explanation. M3's judged moves replace both |
 | Opened by the tutor | sessions whose first row is `[session_start]` | `chat_turns` | — |
-| Sim reactions | `[event_reactive:*]` rows per session, and by kind | `chat_turns` | Gated by the 30 s cooldown (`proactive_routes.py:86`), same for every arm |
+| Sim reactions | `[event_reactive:*]` rows per session, and by kind | `chat_turns` | Today gated by one 30 s cooldown (`proactive_routes.py:86`) for every arm. **Once [1.1.162](tutor-interjects.md) lands, each approach sets its own triggers, spacing and cap — interjection is a research variable (M, 2026-12-08)** — so split by the logged `trigger` column, and record each arm's `interjection:` block with the comparison |
 | Tool calls per tutor turn | `tool_call_count` on tutor rows; top tools from `tools_called` | `chat_turns`, `aipla_tool_call` | Recorded only since 2026-10-26; rows before are "not recorded", not zero |
 | Tutor moved the sim | `tool = 'control_sim'` events | `workbench_events` | — |
 | Student sim and workbench actions | workbench rows per session by `server` (sim ids from `backend/artefacts/*.yaml` vs elements) | `workbench_events` | Not stamped with the arm; joined on `session_id` |
