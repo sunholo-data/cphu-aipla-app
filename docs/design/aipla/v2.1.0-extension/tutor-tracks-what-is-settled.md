@@ -1,6 +1,7 @@
 # The tutor keeps track of what it raised and what has since been fixed
 
-**Status**: **M0 DONE: the main cause was compaction, and it is FIXED 2026-11-26.** M1 + M2 + M4 implemented (on `dev`, not yet released); M3 not needed for now — **1.1.164**
+**Status**: **M0 DONE: the main cause was compaction, and it is FIXED 2026-11-26.** M0 fix, M1, M2 and M4 RELEASED — first tagged in v0.1.114, in v0.1.118 (test + prod); M3 not needed for now. See [Addendum 2026-12-08](#addendum-2026-12-08--released) — **1.1.164**
+**Last Updated**: 2026-12-08
 **Priority**: **P1**. A tutor that keeps telling a group to fix what they have already fixed tells them it isn't reading. It happened twice in one 60-minute session on prod, and the second time the fix was in the very message the tutor replied to
 **Estimated**: **~2d** (M0 confirm the cause on prod ~0.25d · M1 superseded drafts collapsed ~0.5d · M2 the current text, every turn ~0.25d · M3 the tutor's open points ~0.75d · M4 tests and an eval case ~0.25d)
 **Scope**: Backend: `adk/agent.py` `_composed_before_model` (one more request rewrite, beside the image-turn grounding strip), `adk/element_state.py` (writing text, not only word counts), a new `adk/open_points.py` (two tools plus a render), `adk/compaction_summarizer.py` (the prompt says what to do with resolved points), `backend/tests/eval/` (one case built from this session). Frontend: none
@@ -287,3 +288,14 @@ model would have done alone.
   right: the student asks about what they have now. The problem is what the
   older copies do afterwards.
 - **No teacher-facing view of the open points** beyond what 1.1.163 reads.
+
+## Addendum 2026-12-08 — released
+
+Checked in git: `64d65283` (the compaction fix, M0 + M4) and `2a4423ee` (M1 + M2) were
+first tagged in **v0.1.114** (2026-11-26). Both are in **v0.1.118**, which is live on
+test and prod (2026-11-30).
+
+**Not checked:** a real prod session since the release. The re-measure is the M0
+query: how often a lesson compacts, and whether the tutor asks about a point already
+fixed. 21 compactions in ~80 min on 25 November is the before-picture. M3 (the
+tutor's open points) stays unbuilt unless that re-measure says it is needed.

@@ -1,6 +1,6 @@
 # What a sim tells the tutor, the student and the report — a declared sim record, quiet state, and a report that counts
 
-**Status:** **M1–M3 implemented (2026-10-26), unreleased**; M0 and M4–M6 open — **1.1.155**. M1 also covers the card half of [1.1.154 M2](tutor-pacing-and-reactivity.md). Every sim mounted in the generic frame was checked: each one labels its deliberate commits (run/play/reading/commit/show_value/complete), so only state syncs, pause, stop, reset and open lose their cards.
+**Status:** **M1–M3 released: on test and prod since v0.1.106 (2026-11-05)**, and in v0.1.118; M0 and M4–M6 open — **1.1.155**. **2026-12-07:** a fix beside the ledger, card moments kept for every sim (`6b96c013`), is **on dev only** and reaches test and prod with the next tag and `make promote`. See [Addendum 2026-12-08](#addendum-2026-12-08--card-moments-survive-the-next-push). M1 also covers the card half of [1.1.154 M2](tutor-pacing-and-reactivity.md). Every sim mounted in the generic frame was checked: each one labels its deliberate commits (run/play/reading/commit/show_value/complete), so only state syncs, pause, stop, reset and open lose their cards.
 
 **M2** adds `ArtefactRecord` (`db/models/artefact.py`, `extra="forbid"`, with event names checked against `eventVocabulary`), `kettle-efficiency.yaml`'s `record:`, and `tutorTurnOn` in `public()`. That is the only part of the record the client sees, and the frame honours it through `mapArtefactKindForTutorTurn`, so the kettle's Run no longer takes the proactive cooldown. **M3** adds `adk/sim_ledger.py`. It is appended in the same `state_delta` as the latest-value key (`protocols/iframe_context_routes.py:_ledger_delta`) and rendered by `iframe_context._format_block`, which also drops `_label` / `_pushedAt` for every sim. Since-last-reply comes from the session's last tutor TEXT event (`iframe_context.last_tutor_reply_at`). Tests: `test_sim_ledger.py`, `test_sim_ledger_reaches_the_tutor.py` (the F3 bug, through the real route), and `test_artefact_catalogue.py`.
 
@@ -9,6 +9,7 @@
 - The ledger's language is the **activity's**, resolved once when the ledger is created. A student's own DA | EN switch does not reach it, because `wrap_with_iframe_context` is wired in `adk/agent.py` and receives no language.
 - The "Now" line shows the declared settings and the last event kind, not a running/idle status, because the record does not declare which event ends a run.
 - **Measured** (4 chars ≈ 1 token, the whole block including its ~260-token framing): 1 reading 440 → 333 tokens, 3 readings 443 → 380, at the 10-reading cap 444 → 531. Content alone is ~181 → ~268 at the cap. That is over the old block by ~90 tokens at the cap, in exchange for 10 visible readings instead of 1.
+**Last Updated:** 2026-12-08
 **Priority:** **P1** — students on 2026-10-22 saw the Elkedel sim "flood" settings at the AI, and the teacher-facing report told the teacher less than the student had done. The report is the evidence a teacher reads after a lesson, and the research programme reads the same rows. Un-gated
 **Estimated:** ~3.5–4d phased (M0 evidence ~0.25d, M runs the SQL · M1 quiet state, no fallback trust cards ~0.25d · M2 the sim declares its record in the catalogue ~0.5d · M3 a per-session sim ledger, and a compact tutor block built from it ~1d · M4 a deterministic "sim work" section in the report ~1d · M5 count sim runs that are sim runs ~0.5d · M6 release + re-measure ~0.25d)
 **Scope:** Frontend: `components/workspace/GenericArtefactFrame.tsx` (`cardLabel`). Backend: `artefacts/loader.py` + the 11 `backend/artefacts/*.yaml` (one optional `record:` block), `protocols/iframe_context_routes.py` (ledger append), a new `adk/sim_ledger.py`, `adk/iframe_context.py` (render the ledger instead of raw JSON for declared sims), `observability/chat_log.py` (`event_kind` on the workbench row), `reports/session_summary.py` + `reports/narrative.py`, `analytics/queries.py` (`sim_runs_per_skill`). Artefact: `kettle-efficiency/v1/index.html` (labels only). No new authoring surface, and no schema change to activities
@@ -370,3 +371,75 @@ in M0 query 1 run without the `server` filter. This is not costed above.
 - **O6. A tutor-side "flood" outside this doc's scope:** pacing of all proactive
   turns and notifications belongs to the sibling pacing doc from the same notes.
   D1's `tutor_turn_on` is the only per-sim hook this doc adds to that system.
+
+## Addendum 2026-12-08 — card moments survive the next push
+
+### M1–M3 are released
+
+Checked in git: `1dcd1d5b` (M1) and `48e24daa` (M2–M3) were first tagged in
+v0.1.105 (2026-10-26). Prod ran the 22 October build until v0.1.106 was promoted on
+2026-11-05 ([notes-2026-11-05.md](../../../notes-2026-11-05.md)). Both are in v0.1.118,
+which is live on test and prod.
+
+### What went wrong on prod, 2026-12-07
+
+In a live demo on prod, a group finished Mission 1 of `sol-jord-maane` with a
+written answer. The sim started Mission 2 1.5 s later. The group then asked the
+tutor (Henrik) about their Mission 1 answer. The tutor said *"you haven't told me
+what you wrote yet"*. The student had been shown a "shared with the AI" card for
+that answer.
+
+**Why.** Every iframe-context push is stored under one latest-value key,
+`mcp_app_context.<server>.<tool>`. Each push replaces the one before. The Mission 2
+push replaced the Mission 1 completion, answer and all, before anyone typed.
+
+**Why this doc's ledger did not catch it.** D3's ledger (`mcp_app_ledger.<sim>`) is
+written only for a sim that declares `record:`. Today that is one sim,
+`kettle-efficiency`. And it keeps an event's kind, not its content, so even a
+declared sim would have lost the answer text. F3 was the same bug. D3 fixed it for
+measurements only.
+
+### The fix (`6b96c013`, 2026-12-07)
+
+- `backend/adk/sim_moments.py`. Every push that carries a card `label` is also
+  appended to a bounded list, `mcp_app_moments.<server>`: label, kind and the push's
+  `detail`. It holds the **last 12** moments, with each `detail` capped at
+  **1,500 characters**. This is every sim, with no catalogue opt-in.
+- `backend/protocols/iframe_context_routes.py` appends it beside the latest-value
+  key. **Unlabelled pushes never write it**, so a state sync that races a card
+  moment cannot erase the moment. The latest-value key is unchanged, so nothing
+  that reads it breaks.
+- `backend/adk/iframe_context.py` renders the list under that sim in the tutor's
+  block, once per server, **oldest first**. Moments after the tutor's last reply are
+  marked **"NEW since your last reply"**, using the same `last_tutor_reply_at` as
+  the ledger.
+- `backend/tests/api_tests/test_sim_moments_reach_the_tutor.py` replays the prod
+  push sequence through the real route into a real session service. It fails
+  without the fix.
+
+**How it sits with this doc.** The two lists do different jobs, and both stay.
+The ledger is for measurements: the declared fields, collapsed into prose. The
+moments list is for what the student was *told* was shared: cards, with their
+content. A declared sim gets both. Neither replaces D2's rule: an unlabelled push
+still makes no card.
+
+**Cost.** A sim that puts its whole state into `detail` on every card could add up
+to about 18,000 characters to every turn (12 × 1,500). Not measured on a real
+lesson.
+
+**Status: on dev only.** `6b96c013` is not in v0.1.118. It reaches test and prod
+with the next tag and `make promote`. No seed is needed.
+
+**Upstream:** [docs/upstream-feedback.md](../../../upstream-feedback.md) entry 54,
+open. Upstream's route has no card `label`, and its `iframe_context.py` is
+organised differently, so this needs authoring upstream, not a copy.
+
+### Open, after the fix
+
+- **O7. Are 12 moments and 1,500 characters right?** The same question as O3, for
+  moments. A lesson with many missions and a quiz may roll off early ones. Check
+  against the first real session after release, with M5-style counts.
+- **O8. Should the ledger and the moments list become one thing?** Not now. They
+  are kept apart on purpose (above). Revisit if a sim needs both its readings and
+  its answers in one place.
+

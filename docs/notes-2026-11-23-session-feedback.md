@@ -11,6 +11,13 @@ only.
 Nothing has been designed or fixed yet. The follow-up actions at the end are
 **proposals for the roadmap**, not decisions.
 
+> **Update 2026-12-08.** Most of this has since shipped in v0.1.113–v0.1.118
+> (test + prod): points 1 (same-tab half), 2, 3, 5, 6 (except the per-group
+> written synopsis) and 7, plus the quota fix. Still open: restoring sim work in
+> a new tab or device (1.1.160 M2–M5), the tutor interjecting (point 4, waiting
+> on a decision with JB), and two devices recording one group
+> (group-recording-coordination). Each row below carries its own status.
+
 ## The feedback, as relayed
 
 1. Simulations can have text fields, but when we close the simulation and come

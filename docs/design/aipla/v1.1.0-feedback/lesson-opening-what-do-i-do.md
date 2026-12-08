@@ -1,6 +1,7 @@
 # "What do I do?" — a lesson opening the teacher owns and the tutor defaults
 
-**Status:** **M1–M5 implemented locally, unreleased (2026-10-23)** — **1.1.153**. M6 product guide drafted; pedagogical review, browser QA, M0 and M7 remain open.
+**Status:** **M1–M5 RELEASED.** Landed on `dev` 2026-10-23 (`95b18cda`), first tagged in v0.1.100 (2026-10-23), recorded on test by 2026-11-05 and on prod since v0.1.106 (2026-11-05); in v0.1.118 — **1.1.153**. M6 guide published as *Provisional*; its classroom advice still awaits JB's review. M0 and M7 (re-measure) open. See [Addendum 2026-12-08](#addendum-2026-12-08--released).
+**Last Updated:** 2026-12-08
 **Priority:** **P1**. In the session behind the 2026-10-22 notes, *every* student's first question was "What do I do?". That is the first thing a student meets in every activity, and the November school visit and the March teaching block both depend on it. Un-gated
 **Estimated:** ~4–4.5d phased (M0 evidence ~0.25d, M runs the SQL · M1 remove the prompt rules that forbid orientation ~0.5d · M2 the activity's own "How to get started" panel ~1d · M3 teacher-authored opening + tutor self-introduction ~1d · M4 customisable starter prompts ~0.75d · M5 co-pilot proposes both ~0.5d · M6 teacher guide "Introducing the tutor to your class" ~0.5d + JB review · M7 release + re-measure ~0.25d)
 **Scope:** Backend: `adk/proactive_greet.py`, `skills/templates/concept-dialogue/SKILL.md` (`initialMessage`, `openingTemplate`), `db/models/activity.py` + `db/models/activity_config.py` (two optional fields, mirrored), `protocols/activity_routes.py` (`ActivityUpsert`), `protocols/activity_config_routes.py` (`GET /active/{activity_id}` returns an `opening` block), `adk/authoring_tools.py` + `adk/tools.py` (two proposal tools). Frontend: `components/chat/PinnedWelcome.tsx`, `components/chat/ChatMessageList.tsx`, `hooks/useActivityBuilder.ts`, the activity builder page, `app/teacher/activities/applyCopilotProposal.ts` + `_AuthoringCopilot.tsx`, `messages/{da,en}/chat.json`. Content: a new `frontend/content/guides/t5-introduce-the-tutor.md` + `.da.md`
@@ -418,3 +419,44 @@ to it in Q3 names a workbench item.
 - **O5.** The three sim skills (Boldkast, KineBot, LED Planck) have hand-written,
   sim-specific `initialMessage` text. When they are hosted by an activity, does
   the activity panel replace it (consistent) or sit beside it (keeps tested copy)?
+
+## Addendum 2026-12-08 — released
+
+**"Implemented locally" was true on 23 October and stopped being true the same
+day.** Checked in git:
+
+- `95b18cda` *"add teacher-owned lesson openings and starter prompts"*
+  (2026-10-23) carries M1–M5 and the M6 guide draft: `studentOpening`,
+  `starterPrompts` and `openingByTeacher` on `Activity` and `ActivityConfig`,
+  `proactive_greet.py`, the `opening` block on `GET /active/{activity_id}`,
+  `PinnedWelcome`, the two co-pilot proposal tools, the four tutor templates and
+  `make eval-lesson-opening`. It was first tagged in **v0.1.100** (2026-10-23).
+- `a7bad2b2` (a migration fix touching the same fields) and `e6a5940e` (test
+  isolation) followed on 23 October.
+- [notes-2026-11-05.md](../../../notes-2026-11-05.md) records 1.1.153 as *on test,
+  not prod* that morning. Prod was promoted to **v0.1.106** the same day. The
+  commit is in **v0.1.118**, which is live on test and prod.
+- The fields are still read today. The November editor rework (`63d68149`,
+  2026-11-11) and the three-step wizard (`8af504af`, 2026-11-12) moved the
+  controls; `ActivityBuilderBody.tsx` and `activity-wizard/ReviewStep.tsx` show the
+  opening summary.
+
+**M6.** `frontend/content/guides/t5-introduce-the-tutor.md` and `.da.md` are in the
+app, status *Provisional*, reviewed 2026-11-12, review by 2027-01-05. They say the
+classroom advice is awaiting pedagogical review. The seed commands in the `Makefile`
+show `GUIDE_EXCLUDE=t5-introduce-the-tutor` for prod. **Not checked:** whether T5 is
+in the prod guide corpus, and whether the help tutor can cite it.
+
+**Not checked:** the browser QA this doc left pending on 23 October. Nothing in git
+records it. The editor and wizard work on 11–12 November will have been seen in a
+browser, but that is not the same check.
+
+**Still open:**
+
+- **M0** (M runs the SQL) and **M7** (re-measure at a classroom session). Lessons
+  ran on prod with this code on 23 and 25 November, so M7 can be run against those
+  now. M0's "before" has to come from sessions before 2026-11-05.
+- **M6 sign-off.** JB (or the teachers) writes or approves the classroom advice.
+- **O1–O5** are unchanged. O2 was built as *on unless the teacher turns it off*, so
+  it is now a question of whether to keep that default.
+

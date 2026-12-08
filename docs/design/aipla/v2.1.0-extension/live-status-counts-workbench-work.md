@@ -1,6 +1,7 @@
 # The teacher's live status counts work in the workbench, not only chat
 
-**Status**: **M1–M4 IMPLEMENTED 2026-11-26** (on `dev`, not yet released) — **1.1.161**
+**Status**: **M1–M4 RELEASED** — built 2026-11-26, first tagged in v0.1.114, in v0.1.118 (test + prod). See [Addendum 2026-12-08](#addendum-2026-12-08--released) — **1.1.161**
+**Last Updated**: 2026-12-08
 **Priority**: **P1**. Today the label is wrong in the direction that costs the most: it can send the teacher to the group that is working hardest. It is also the trigger [1.1.162](tutor-interjects.md) would build on, so it has to be right first
 **Estimated**: **~1.5d** (M0 evidence ~0.25d · M1 one "last work" stamp ~0.5d · M2 signals read it ~0.25d · M3 teacher copy ~0.25d · M4 tests ~0.25d)
 **Scope**: Backend: `db/group_sessions.py` (one stamp beside lock, pulse and presence), the four `protocols/*_progress_routes.py` writers plus `iframe_context_routes.py` (stamp on write), `analytics/live_class.py` (read it), `protocols/classes_routes.py:828` (unchanged call). Frontend: `app/teacher/classes/[id]/_GroupsTable.tsx` (status chip), `frontend/messages/{da,en}/` (copy). No new collection
@@ -193,3 +194,13 @@ The status chip in `_GroupsTable.tsx` says where, in `da` and `en` copy through
   the tutor's context (`adk/element_state.py`), including empty elements.
 - It does not make *stuck* trigger anything. That is
   [1.1.162](tutor-interjects.md)'s question.
+
+## Addendum 2026-12-08 — released
+
+Checked in git: `fe3c1fce` (M1–M4) was first tagged in **v0.1.114** (2026-11-26) and
+is in **v0.1.118**, which is live on test and prod (2026-11-30).
+
+**Not checked:** a real lesson on prod since the release, read the way M0 read the
+23 November one. The M0 query (minutes mislabelled *quiet* or *stuck* while the group
+worked in the workbench) is the re-measure. One gap stays as built: the concept map
+has no student write route, so it gives no work stamp.

@@ -1,6 +1,7 @@
 # A verifiable maths tool: the tutor calculates with code, writes the equation, and the log can prove both
 
-**Status:** **M1a, M1b, M2, M3 and M4 implemented (2026-10-26), unreleased**; M0, M2b and M5–M7 open — **1.1.152**.
+**Status:** **M1a, M1b, M2, M3 and M4 released: on test and prod since v0.1.106 (2026-11-05)**, and in v0.1.118. M0, M2b and M5–M7 open; release-checklist step 2 (the `tool_calls` view) still waits. See [Addendum 2026-12-08](#addendum-2026-12-08--released) — **1.1.152**.
+**Last Updated:** 2026-12-08
 
 **M4 (2026-10-26), with the show-or-hold rule M decided the same day** (O2's second half, pending AR/JB's review). M's question was *"when wouldn't you show the workings?"*, and the answer is one case only: when the calculation **is the student's own task**. So:
 - **Cards show by default:** the equation, the values put in, and the engine's result. `show_calculation` re-evaluates the tutor's inputs, so the number on the card is never the model's. The payload is `backend/maths/card.py`, the tool sits beside `calculate` in `adk/calc_tools.py` (on every agent), and it is in `_CLIENT_RENDER_TOOLS`. The frontend `CalculationCard` (in `MessageBubble`) draws it from the RESULT, never the call's args, with KaTeX via `ChatMarkdown`.
@@ -507,3 +508,30 @@ record before/after in this doc.
 *Found while writing (out of scope):* the TTFT log's `tools_invoked_count` has
 undercounted every tool called after the first token since it was written (F4). Any
 earlier analysis that read it as a tool count was wrong in the same direction.
+
+## Addendum 2026-12-08 — released
+
+**M1a, M1b, M2, M3 and M4 are on test and prod.** Checked in git: `6efa1fa1` (M1a)
+and `018439db` (M2 + M3) were first tagged in v0.1.105 (2026-10-26). `ab47a414`
+(the `e` fix), `e772c00c` (M4), `f77c84c5` (M1b) and `db420a17` were first tagged in
+v0.1.106. Prod ran the 22 October build until v0.1.106 was promoted on 2026-11-05
+([notes-2026-11-05.md](../../../notes-2026-11-05.md)). All six commits are in
+v0.1.118, which is live on test and prod.
+
+**Release checklist, where it stands:**
+
+1. **Step 1 is done on both.** Test was applied on 2026-10-26 (above). Prod was
+   applied by M on 2026-11-05 (build `c45cb497`): the sink filter carries
+   `tool_call`, and `chat_turns` has `tools_called`, `tool_call_count` and
+   `model_route` (notes-2026-11-05).
+2. **Step 2 is still open.** `create_tool_calls_view` is still `false` in
+   `infrastructure/env/modules.tf`. On 2026-11-05 `aipla_tool_call` did not exist on
+   prod yet. **Not checked since:** whether a calculating turn has happened on prod and
+   created the table. Until the view exists, read the rows with `_tool_calls_cte`.
+3. **Step 3, the `problem-set-hints` seed,** runs on every deploy and promote. A
+   Boldkast card showing `= ? J` on prod has **not** been checked.
+
+**Not changed by the release:** M0 (M's SQL), M2b (`solve_for`), M5 (counters), M6
+(enforcement) and M7 (re-measure) are open. O1–O6 are still open. O2's second half
+still waits on AR/JB's review.
+

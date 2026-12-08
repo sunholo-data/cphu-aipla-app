@@ -1,6 +1,6 @@
 # Physics symbols a student can type — a symbol strip on the composer
 
-**Status**: **SHIPPED dev 2026-09-15** — 1.1.118
+**Status**: **SHIPPED dev 2026-09-15; RELEASED** — `7a8eff55` first tagged in v0.1.56 (2026-09-15), in v0.1.118 (test + prod; checked in git 2026-12-08) — 1.1.118
 **Priority**: **P2** — nothing is broken; a student who writes *delta v* is understood. What is missing is the way in for a 16-year-old who wants to write what is on the worksheet and has a laptop keyboard
 **Estimated**: **~1d** (strip component + caret insert ~0.5d · two call sites + wink ~0.25d · tests + prompt line ~0.25d). Actual: 1d
 **Scope**: Frontend — one new component (`SymbolStrip`) mounted on the chat composer and the writing element; one pure helper (`insertAtCaret`). Prompt — one bullet in each student tutor. **No backend, no rendering change, no new dependency**

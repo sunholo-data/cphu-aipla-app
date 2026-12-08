@@ -1,6 +1,7 @@
 # The live view says what each group has been doing in the last few minutes
 
-**Status**: **M0 + M1 + M3 released to test in v0.1.114; M4 IMPLEMENTED 2026-11-26** (on `dev`). M2 (per-group written synopsis) open — **1.1.163**
+**Status**: **M0 + M1 + M3 + M4 RELEASED** — M0/M1/M3 first tagged in v0.1.114, M4 in v0.1.115; all in v0.1.118 (test + prod). M2 (per-group written synopsis) open. See [Addendum 2026-12-08](#addendum-2026-12-08--released) — **1.1.163**
+**Last Updated**: 2026-12-08
 **Priority**: **P1**. Teachers like the live view and ask for the next step: *what is this group actually doing?* Today the answer is one word (*active / quiet / stuck*), and getting more means leaving the class page for the group report
 **Estimated**: **~3d** (M0 window query ~0.5d · M1 the "what they did" line, no model ~0.75d · M2 the one-paragraph synopsis ~0.75d · M3 the row opens in place ~0.5d · M4 the class summary is built from the synopses ~0.25d · M5 tests ~0.25d)
 **Scope**: Backend: a new `analytics/group_window.py` (one BigQuery read per group and window), a new `analytics/group_synopsis.py` (the model call, cached), one route `GET /api/classes/{id}/groups/{code}/recent?minutes=` in `protocols/classes_routes.py`, `config/models.yaml` (a `live_synopsis` purpose). Frontend: `app/teacher/classes/[id]/_GroupsTable.tsx` (a row that opens), `_LiveClassView.tsx` (the class summary reads the synopses), `frontend/messages/{da,en}/` (copy). No new collection
@@ -282,3 +283,15 @@ through `useT`. Check it with `ui-guidelines-check`.
   the teacher. Triggers that act belong with [1.1.162](tutor-interjects.md)
   and the raised hand.
 - **No change to the report.** The report stays the whole-session view.
+
+## Addendum 2026-12-08 — released
+
+Checked in git: `b250396d` (M0 + M1 + M3) was first tagged in **v0.1.114** and
+`c628a7fe` (M4) in **v0.1.115**, both on 2026-11-26. Both are in **v0.1.118**, which
+is live on test and prod (2026-11-30). So the class summary on prod now reads each
+group's last 10 minutes.
+
+**Still open:** M2, the per-group written synopsis. It is metered to the teacher, and
+the audio transcript stays out of it until JB gives a view. **Not checked:** whether
+the T1 guide paragraph has been re-seeded on prod (`make seed-guide-corpus`, by hand
+per env), so the in-product help may still read the old text.

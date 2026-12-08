@@ -1,6 +1,7 @@
 # Importing a simulation somebody already built — the missing middle rung
 
-**Status**: **Design (OPEN)** — **1.1.104**
+**Status**: **Design (OPEN)** — **1.1.104**. *Since 2026-10-13 most of the route in exists, built under [in-app-sim-authoring](../v2.1.0-extension/in-app-sim-authoring.md) rather than here: the gates as one module, an in-app import, and teacher publishing with researcher sign-off. What is still open is **integration**, not import. See [Addendum 2026-12-08](#addendum-2026-12-08--teachers-are-building-sims-in-claude).*
+**Last Updated**: 2026-12-08
 **Priority**: **P2** — not urgent, but it is the third request for "more simulations" and the first one that arrives **with the simulation already written**
 **Estimated**: ~3–4d (M0 mechanical gate ~1d · M1 submit + review queue ~1.5d · M2 promote to catalogue ~0.5d · M3 provenance ~0.5d)
 **Scope**: Backend/CI — a checker that runs the ADR-013 gates on a candidate artefact, a submission store, and a promote step that writes into the existing artefact layout; frontend — a minimal researcher/admin review surface. **No new runtime**: the approved output is the artefact directory the sandbox already serves
@@ -146,3 +147,142 @@ know which of its own materials were AI-assisted.
   question, including whether a non-programmer can verify what they have made.
 - **Invent a second artefact-serving path.** The output is the artefact
   directory that ships today.
+
+## Addendum 2026-12-08 — teachers are building sims in Claude
+
+### What was said on 19 November
+
+From [notes-2026-11-19.md](../../../notes-2026-11-19.md):
+
+- Teachers are building sims **in Claude, outside the platform**. They used a
+  Claude skill, not our authoring prompt and not the in-app Sim workshop. **Which
+  skill is not known.**
+- The sims have features of their own, such as a **calculator** and
+  **concept-map questions**. *"We need to work out how to make it easy to import
+  and integrate."*
+- **We will get the HTML**, including the questions to ask.
+- A battery sim was asked for, for a Frederiksberg teacher.
+
+So this is now a workstream inside the sims surface. It is no longer a P2 that
+waits for a third request.
+
+### What this doc planned, and what exists now
+
+Most of D6 was built in October under
+[in-app-sim-authoring](../v2.1.0-extension/in-app-sim-authoring.md), in a
+different shape:
+
+| This doc | What exists (all in v0.1.118, test + prod) |
+|---|---|
+| **M0** — the gates as a command | `backend/sim_gates/` (`python -m sim_gates <dir>`), tiers A–D, a broken fixture for each gate. Built 2026-10-12 (`e3d9f723`). There is no `aiplatform sim check` wrapper |
+| **M1** — submit, and a queue | *Import a sim* in the Sim workshop: `importSimDraft(html, yaml)` → `POST /api/sim-drafts/import` (`frontend/src/lib/simDraftsApi.ts`). It takes a portable `.html`, a workshop download (`.html` + `.yaml`) or the two files an outside chat makes from the authoring prompt. The import becomes a private draft with its own assistant conversation, checked like any version (`0a4a4497`, v0.1.94) |
+| **M2** — promote into the catalogue | A teacher publishes to **their own classes**; the **shared library** needs a researcher's sign-off (`8d28b8cf`, v0.1.92). **This departs from the "no second serving path" rule above:** teacher sims are served from Firestore through a backend page route into the same sandbox frame, not committed to the artefact directory |
+| **M3** — provenance | Draft versions, the recorded approval and the library sign-off. *"Made in claude.ai"* is not recorded as such |
+
+The departure from the "no second serving path" rule was taken knowingly on
+2026-10-13 (see that doc's M6 row). This doc's question about who approves is
+answered: a teacher publishes to their own classes with a recorded approval, and a
+researcher signs off the shared library.
+
+### The first outside-made sim, kept as a fixture
+
+On 2026-11-19 a teacher imported `bohr-spektrum` on prod. It was built with Claude
+outside AIPLA. `656f4be9` brought the files into the repo, and `967eb9b9` moved
+them to `backend/tests/fixtures/sim_imports/bohr-spektrum/` as a regression
+fixture. `test_sim_import_fixtures.py` checks that every fixture still unbundles
+and passes gate tiers A–C. The fixture's README has the detail. **Where it broke,
+and where it did not:**
+
+- **ADR-013 gates: passed, with no margin.** Level 3, no reasons. But the page is
+  201,214 bytes against a 204,800-byte cap (200 KiB): 98% of the cap. The next
+  outside sim with a few more features will fail on size first.
+- **Guest bridge: present.** The file arrived as an AIPLA portable file, with our
+  bridge and its catalogue entry inside it. So whatever the teacher used produced
+  AIPLA's shape, or started from one of our portable downloads. **We cannot tell
+  which.** That makes *which skill?* more than curiosity.
+- **Closing the sim lost what students typed.** `bohr-spektrum` has a free-text
+  prediction field. In the lesson on 23 November, 3 of 5 groups lost the
+  prediction when they closed and reopened the sim
+  ([1.1.160](../v2.1.0-extension/sim-state-survives-close.md)). M1 of 1.1.160
+  fixed this for the same tab in v0.1.113. A new tab, another device or the next
+  lesson still loses it, and 1.1.160 M5 needs the teacher to republish, because
+  a teacher sim keeps the bridge it was published with.
+- **Embedded questions had no home of their own.** The sim's practice tab asks
+  questions and deliberately does not check the answers (*"the tutor holds the
+  solutions"*). The worked solutions came as a second file,
+  `practice-solutions.html`. Its home is an **activity material** the tutor can
+  read, not the sim. Nothing in the import path says so. A teacher has to know.
+- **The in-app assistant was the slow part.** The teacher asked the assistant to
+  check the import. That cost $1.60 at the full rate and made a version identical
+  to v1. The co-pilot also stopped listening when the tab was hidden. Fixed on
+  19 November: `d63f321f` (the stream keeps listening, and an imported sim's
+  conversation starts by asking for a check before any change) and `a208e5bc`
+  (`check_sim`, which re-runs the checks without making a version).
+  `37310438` measured where the time goes (`make sim-import-replay`). All are
+  in v0.1.111 and later.
+
+**The battery sim** (`li-ion-batteri`) is teacher-built and ran in lessons on 23 and
+25 November. It went through the in-app Sim workshop as a draft with at least 21
+versions. Whether it started as an import is not recorded in the repo. Its checks failed falsely 26
+times on 19–21 November. That was the checker, not the sim, and was fixed in
+`3d413ea6` (v0.1.111). On 25 November one student dragging its cycle slider sent
+146 pushes in two minutes and hit Agent Engine's write quota. That was fixed on
+26 November (`10c36696`, v0.1.115: pushes merged, writes retried). Neither problem is specific to
+imports.
+
+**A sim answer can now reach the tutor after the sim moves on.** On 2026-12-07 a
+mission answer in `sol-jord-maane` was overwritten by the sim's next push before
+the tutor read it. The fix (`6b96c013`, on dev only) keeps every *labelled* push
+as a moment the tutor sees
+([1.1.155 addendum](sim-context-and-class-report.md#addendum-2026-12-08--card-moments-survive-the-next-push)).
+That matters here: questions answered **inside** a sim reach the tutor only if the
+sim labels them.
+
+### Not yet tried
+
+The calculator and concept-map sims from 19 November have **not** arrived. Until
+they do, nobody knows whether they fail the gates, lack the bridge, or import
+cleanly like `bohr-spektrum`. The first step is still the one in the notes: run
+each file through the existing import, keep it as a fixture beside
+`bohr-spektrum`, and write down where it breaks.
+
+### Open decisions
+
+- **D1. Which Claude skill did the teachers use?** M asks the teachers. Options:
+  (a) ours (`mcp-app-artefact`, `anatomy`, or the published authoring prompt at
+  `/project/build-a-simulation`); (b) someone else's. **Why it matters:** with (a)
+  we can make the output import-ready at the source, by adding the restore stub,
+  the size budget and *"label anything the tutor should see"* to what we publish.
+  With (b) the import path has to do that work. **Recommendation:** ask, then
+  point teachers to the authoring prompt, so the next sim starts in our shape.
+- **D2. Do a sim's own questions and calculator stay inside the sim, or move onto
+  workbench elements?** M decides, with JB/AR on the pedagogy. Options:
+  - **(a) Keep them in the sim.** The tutor sees an answer only if the sim pushes
+    it with a card label. That is easier since `6b96c013`, but each sim has to do
+    it right, and the student's answers live inside a sim that can be closed.
+  - **(b) Map them onto workbench elements** (the calculator and the concept map
+    exist; written answers go to a writing sheet). The tutor, the trust card, the
+    report and the live view already read these, and the work survives closing
+    the sim. The cost is an edit to every imported sim, and the questions move out
+    of the context the teacher designed them in.
+  - **(c) Both:** the questions stay in the sim, and their answers are labelled
+    pushes; a calculator that only helps to compute stays in the sim.
+
+  **Recommendation: (c) now, (b) for anything the teacher wants assessed.** Assessed
+  work belongs where the report and the rubric read it. A question that only
+  prompts thinking can stay in the sim if its answer is labelled.
+- **D3. Should the import tell the teacher where things go?** For example: *"This
+  sim has a practice tab with no answer check. Add the solutions as a material on
+  the activity."* That is cheap to add to the import conversation's first
+  message, once D2 is decided.
+- **D4. Size budget.** The first outside sim used 98% of the 200 KiB cap. Keep the
+  cap (ADR-013), and say it in the authoring prompt in terms a teacher can act on
+  (no embedded images; use the vendored libraries). Or measure the cap on the
+  bundled file instead. **Recommendation:** keep the cap; it is a security gate,
+  not a style rule.
+
+**Estimate:** not re-sized. The original ~3–4d mostly went into
+in-app-sim-authoring. What is left depends on D2: (c) is ~0.5d (prompt, skill and
+import message), and (b) is ~0.5d per sim plus a mapping step in the import
+conversation.
+
