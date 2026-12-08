@@ -123,6 +123,31 @@ async def get_class_activity_sheet(
     return await _respond(cfg, codes=codes, origin=origin, fmt=format)
 
 
+@router.get("/api/activities/{activity_id}/sheet", response_model=None)
+async def get_activity_sheet(
+    activity_id: str = Path(...),
+    format: SheetFormat = Query("md"),  # noqa: B008 — the public query name is "format"
+    origin: str | None = Query(None, max_length=200),
+    user: User = Depends(get_current_user),  # noqa: B008
+):
+    """The activity's sheet with no class behind it: one page, the code left blank.
+
+    For the activity library and editor, where there are no join codes to put
+    on it; a teacher writes the code in by hand, or prints from a class for a
+    page per group. Who may: the owner, a researcher, or any teacher when the
+    activity is published to the shared library. Otherwise 404, like the
+    activity itself.
+    """
+    _assert_teacher(user)
+    activity = get_activity(activity_id)
+    if activity is None or not (
+        activity.owner_uid == user.uid or user.is_researcher or activity.visibility == "published"
+    ):
+        raise HTTPException(status_code=404, detail="activity not found")
+    cfg = _activity_to_config(activity, class_id="")
+    return await _respond(cfg, codes=[], origin=origin, fmt=format)
+
+
 @router.get("/api/activity-configs/active/{activity_id}/sheet", response_model=None)
 async def get_my_activity_sheet(
     activity_id: str = Path(...),

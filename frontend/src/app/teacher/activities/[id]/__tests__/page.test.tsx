@@ -194,6 +194,16 @@ describe("/teacher/activities/[id] — real activity editor", () => {
     expect(screen.getByRole("navigation", { name: "You are here" })).toBeInTheDocument();
   });
 
+  // 2026-12-08 — Print sheet beside Try as student, in a new tab so unsaved
+  // edits survive; no class here, so the activity's own blank sheet.
+  it("offers Print sheet in the header, opening in a new tab", async () => {
+    render(<TeacherActivityConfigPage />);
+    await screen.findByRole("textbox", { name: /what should students learn/i });
+    const link = screen.getByTestId("editor-print-sheet");
+    expect(link).toHaveAttribute("href", "/teacher/activities/act-real-123/sheet");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
   // UI sweep 2026-11-11 — the Code tab was a roadmap mock (fake Boldkast
   // source, three fake green checks, an internal note to M/JB) shown to every
   // teacher. It is gone, and so is the tab bar.

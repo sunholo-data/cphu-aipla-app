@@ -212,6 +212,27 @@ describe("TeacherActivitiesPage — Mine", () => {
     expect(items.some((t) => /try as student/i.test(t))).toBe(false);
   });
 
+  // 2026-12-08 — the printable sheet from the library, not only from a class.
+  it("⋯ Print sheet opens the class sheet when the activity runs in one class", async () => {
+    vi.spyOn(teacherApi, "listActivities").mockResolvedValue(page([makeActivity()]));
+    vi.spyOn(teacherApi, "listClasses").mockResolvedValue([
+      makeClass({ classId: "c-1", name: "7B", activityIds: ["act-energy"] }),
+    ]);
+    render(<TeacherActivitiesPage />);
+    await screen.findByText("Energy basics");
+    await cardMenu("Energy basics", /Print sheet/);
+    expect(nav.push).toHaveBeenCalledWith("/teacher/classes/c-1/sheet/act-energy");
+  });
+
+  it("⋯ Print sheet opens the activity's own blank sheet when it is in no class", async () => {
+    vi.spyOn(teacherApi, "listActivities").mockResolvedValue(page([makeActivity()]));
+    vi.spyOn(teacherApi, "listClasses").mockResolvedValue([]);
+    render(<TeacherActivitiesPage />);
+    await screen.findByText("Energy basics");
+    await cardMenu("Energy basics", /Print sheet/);
+    expect(nav.push).toHaveBeenCalledWith("/teacher/activities/act-energy/sheet");
+  });
+
   it("duplicates an activity from ⋯ into the list as a new draft", async () => {
     vi.spyOn(teacherApi, "listActivities").mockResolvedValue(page([makeActivity()]));
     vi.spyOn(teacherApi, "listClasses").mockResolvedValue([]);

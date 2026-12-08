@@ -168,3 +168,53 @@ def test_sheet_router_is_registered_before_the_activity_config_catch_all():
     assert src.index("app.include_router(activity_sheet_router)") < src.index(
         "app.include_router(activity_config_router)"
     )
+
+
+# ── The activity's own sheet: library and editor, no class (2026-12-08) ──────
+
+
+def _activity_url(**q) -> str:
+    query = "&".join(f"{k}={v}" for k, v in q.items())
+    return f"/api/activities/{ACT}/sheet" + (f"?{query}" if query else "")
+
+
+def test_owner_gets_one_blank_sheet_for_the_activity_alone():
+    _setup(activity_owner=OWNER)
+    resp = _client().get(_activity_url(origin="https://aipla.ku.dk"))
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["title"] == "Boldkast"
+    assert len(body["sheets"]) == 1 and body["sheets"][0]["code"] is None
+    # No code, so no join link with a code — only the address to join at.
+    assert "group?code=" not in resp.text
+    assert "https://aipla.ku.dk" in body["sheets"][0]["markdown"]
+    assert "PRIVATE" not in resp.text
+
+
+def test_another_teachers_private_activity_is_404():
+    _setup(activity_owner="someone-else")
+    assert _client("teacher-bob").get(_activity_url()).status_code == 404
+    assert _client("teacher-bob").get("/api/activities/no-such/sheet").status_code == 404
+
+
+def test_a_published_activity_prints_for_any_teacher():
+    _setup(activity_owner="someone-else")
+    from db.activities import get_activity
+
+    act = get_activity(ACT)
+    act.visibility = "published"
+    save_activity(act)
+    assert _client("teacher-bob").get(_activity_url()).status_code == 200
+
+
+def test_researcher_may_print_the_activity():
+    _setup(activity_owner="someone-else")
+    assert _client("researcher-r", is_researcher=True).get(_activity_url()).status_code == 200
+
+
+def test_activity_word_download_works_without_codes():
+    _setup(activity_owner=OWNER)
+    with patch.object(activity_sheet, "_convert", side_effect=_fake_docx):
+        resp = _client().get(_activity_url(format="docx"))
+    assert resp.status_code == 200, resp.text
+    assert "aktivitetsark-boldkast.docx" in resp.headers["content-disposition"]

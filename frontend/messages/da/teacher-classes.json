@@ -543,6 +543,8 @@
   },
   "ActivitySheetPage": {
     "breadcrumb": "Tilbage til klassen",
+    "breadcrumbActivity": "Tilbage til aktiviteten",
+    "subtitleActivity": "Udskrevet uden en klasse, så koden står tom og kan skrives på. Print fra en klasse for at få ét ark pr. gruppe med dens kode.",
     "title": "Aktivitetsark",
     "subtitleGroups": "Et ark pr. gruppe, {n} i alt. Hver gruppe får sin egen kode og et felt til navne.",
     "subtitleNoGroups": "Klassen har ingen koder endnu, så arket har et tomt felt til koden.",

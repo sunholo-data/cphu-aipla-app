@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Printer, Save } from "lucide-react";
 
 import {
   type ClassPayload,
@@ -22,7 +22,7 @@ import { ModelTierControl } from "@/components/teacher/ModelTierControl";
 import { TryAsStudentButton } from "@/components/teacher/TryAsStudentButton";
 import { ActivityBuilderBody } from "@/components/teacher/ActivityBuilderBody";
 import { useCopilotBottomInset } from "@/components/teacher/copilot/CopilotEntryContext";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { notify } from "@/components/ui/toast";
@@ -31,6 +31,7 @@ import { useTeacherAuth } from "@/hooks/useTeacherAuth";
 import { AuthoringCopilot } from "./_AuthoringCopilot";
 import { applyCopilotProposal } from "../applyCopilotProposal";
 import { runGoalLint } from "@/lib/teachingGoalLint";
+import { activitySheetHref } from "@/lib/activitySheetHref";
 import { useLocaleMode, useT } from "@/i18n";
 
 type LoadState = "loading" | "ready" | "error";
@@ -160,6 +161,9 @@ export default function TeacherActivityConfigPage() {
   // Try as student opens the class the editor came from, else the one class
   // that runs the activity; with several, the server picks.
   const previewClassId = classId || (assigned?.length === 1 ? assigned[0].classId : "");
+  // The sheet uses a class only when the activity is really in it: the class
+  // route refuses an activity that is not (409).
+  const sheetClassId = assigned?.some((c) => c.classId === previewClassId) ? previewClassId : undefined;
 
   async function handleSave(ev: React.FormEvent) {
     ev.preventDefault();
@@ -261,6 +265,19 @@ export default function TeacherActivityConfigPage() {
         {isActivityStore ? (
           <div className="flex flex-wrap items-start gap-2">
             <TryAsStudentButton activityId={activityId} classId={previewClassId} />
+            {/* The sheet is built from the SAVED activity, so it opens in a new
+                tab and unsaved edits here stay put. */}
+            <Link
+              href={activitySheetHref(activityId, sheetClassId)}
+              target="_blank"
+              rel="noopener"
+              title={t("printSheetHint")}
+              data-testid="editor-print-sheet"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              {t("printSheet")}
+            </Link>
           </div>
         ) : null}
       </header>

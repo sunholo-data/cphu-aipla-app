@@ -543,6 +543,8 @@
   },
   "ActivitySheetPage": {
     "breadcrumb": "Back to the class",
+    "breadcrumbActivity": "Back to the activity",
+    "subtitleActivity": "Printed without a class, so the code is left blank to write in. Print from a class to get one sheet per group with its code.",
     "title": "Activity sheet",
     "subtitleGroups": "One sheet per group, {n} in all. Each has its own code and a line for names.",
     "subtitleNoGroups": "The class has no codes yet, so the sheet has a blank line for the code.",

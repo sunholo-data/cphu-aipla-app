@@ -35,6 +35,7 @@ import type { CurriculumFacets, RagStatusEntry } from "@/lib/curriculumApi";
 import { citedDocIds, FailedMaterialsWarning, useRagStatuses } from "@/components/teacher/FailedMaterialsWarning";
 import { StudentsLanguageBadge } from "@/components/teacher/StudentsLanguageBadge";
 import { useTryAsStudent } from "@/components/teacher/TryAsStudentButton";
+import { activitySheetHref } from "@/lib/activitySheetHref";
 import { EmptyState } from "@/components/teacher/ui/EmptyState";
 import { TeacherCard } from "@/components/teacher/ui/TeacherCard";
 import { TeacherPage } from "@/components/teacher/ui/TeacherPage";
@@ -671,6 +672,7 @@ function ActivityCard({
   const name = activityName(activity);
   const singleClass = assignedClassIds.size === 1 ? [...assignedClassIds][0] : undefined;
   const tryAsStudent = useTryAsStudent(activity.activityId, singleClass);
+  const router = useRouter();
   const assignedNames = classes.filter((c) => assignedClassIds.has(c.classId)).map((c) => c.name);
 
   const menu: RowMenuItem[] = [
@@ -691,6 +693,14 @@ function ActivityCard({
             },
           },
         ]),
+    // The one class it runs in gives a page per group with its code; otherwise
+    // one page with the code left blank.
+    {
+      id: "print-sheet",
+      label: t("printSheet"),
+      hint: t("printSheetHint"),
+      onSelect: () => router.push(activitySheetHref(activity.activityId, singleClass)),
+    },
     { id: "duplicate", label: t("duplicate"), hint: t("duplicateTitle"), onSelect: onDuplicate, disabled: busy },
     { id: "file", label: t("file"), onSelect: onToggleFiling },
     ...(isDraft

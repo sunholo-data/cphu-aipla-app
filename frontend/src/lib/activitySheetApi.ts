@@ -43,6 +43,10 @@ function classSheetPath(classId: string, activityId: string, format: "md" | "doc
   );
 }
 
+function activitySheetPath(activityId: string, format: "md" | "docx"): string {
+  return `/api/proxy/api/activities/${encodeURIComponent(activityId)}/sheet?format=${format}&${originParam()}`;
+}
+
 function mySheetPath(activityId: string, format: "md" | "docx"): string {
   return `/api/proxy/api/activity-configs/active/${encodeURIComponent(activityId)}/sheet?format=${format}&${originParam()}`;
 }
@@ -63,6 +67,18 @@ export async function getClassActivitySheets(classId: string, activityId: string
 /** Teacher: the same sheets as one Word file, a page per group. */
 export async function downloadClassActivitySheetWord(classId: string, activityId: string): Promise<Blob> {
   return readWord(await fetchWithTeacherAuth(classSheetPath(classId, activityId, "docx")));
+}
+
+/** Teacher: the activity on its own, from the library or editor — one sheet, code left blank. */
+export async function getActivitySheet(activityId: string): Promise<ActivitySheets> {
+  const resp = await fetchWithTeacherAuth(activitySheetPath(activityId, "md"));
+  if (!resp.ok) throw new Error(`activity sheet fetch failed (${resp.status})`);
+  return (await resp.json()) as ActivitySheets;
+}
+
+/** Teacher: that one blank sheet as Word. */
+export async function downloadActivitySheetWord(activityId: string): Promise<Blob> {
+  return readWord(await fetchWithTeacherAuth(activitySheetPath(activityId, "docx")));
 }
 
 /** Student: this group's own sheet. */
