@@ -22,10 +22,17 @@ from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
 from opentelemetry import trace
+from pydantic import BaseModel, Field
 
+from adk.group_talk_context import dedupe_recording_docs
 from auth import User, get_current_user
 from db.classes import get_class_for_group
 from db.firestore import delete_document, query_documents, set_document, update_document
+from db.group_work import (
+    acquire_recording_lock,
+    check_upload_allowed,
+    release_recording_lock,
+)
 from observability.chat_log import emit_voice_cost
 from voice import get_stt
 from voice.cost import stt_cost_usd
@@ -103,6 +110,59 @@ async def _transcribe_segment_in_background(
             update_document(_COLLECTION, rec_id, {"transcriptStatus": "failed"})
 
 
+class RecordingLockRequest(BaseModel):
+    """Body for ``POST /api/voice/recording/lock`` (group-recording-coordination M2)."""
+
+    device_id: str = Field(..., alias="deviceId", min_length=1, max_length=128)
+    takeover: bool = False
+
+    model_config = {"populate_by_name": True}
+
+
+@router.post("/lock")
+async def acquire_group_recording_lock(
+    body: RecordingLockRequest,
+    user: User = Depends(get_current_user),  # noqa: B008
+) -> dict[str, str]:
+    """Claim (or explicitly take over) the group's single recording lock.
+
+    One device per group is the rule (decided 2026-12-08). A second device
+    calling without ``takeover=True`` receives 409 ``recording_locked``.
+    """
+    group_id = getattr(user, "group_id", None)
+    cls = get_class_for_group(group_id)
+    if cls is None or not group_id:
+        raise HTTPException(status_code=403, detail="No class context for recording.")
+    if not cls.recording_enabled:
+        raise HTTPException(status_code=403, detail="Lesson recording is not enabled for this class.")
+
+    acquired, _holder = await asyncio.to_thread(
+        acquire_recording_lock,
+        group_id,
+        body.device_id,
+        takeover=body.takeover,
+    )
+    if not acquired:
+        raise HTTPException(
+            status_code=409,
+            detail={"error": "recording_locked", "status": "another_device"},
+        )
+    return {"status": "this_device"}
+
+
+@router.delete("/lock", status_code=204)
+async def release_group_recording_lock(
+    device_id: str = Query(..., alias="deviceId", min_length=1, max_length=128),
+    user: User = Depends(get_current_user),  # noqa: B008
+) -> None:
+    """Release the group's recording lock if held by ``device_id``."""
+    group_id = getattr(user, "group_id", None)
+    if not group_id:
+        raise HTTPException(status_code=403, detail="No group context.")
+    await asyncio.to_thread(release_recording_lock, group_id, device_id)
+    return None
+
+
 @router.post("")
 async def upload_recording(
     background_tasks: BackgroundTasks,
@@ -110,6 +170,7 @@ async def upload_recording(
     duration_ms: int = Form(0, alias="durationMs"),
     seq: int = Form(0),
     lang: str = Form("da"),
+    device_id: str | None = Form(None, alias="deviceId"),
     user: User = Depends(get_current_user),  # noqa: B008
 ) -> dict[str, str]:
     """Store a lesson-recording segment for the caller's group/class, then
@@ -127,6 +188,17 @@ async def upload_recording(
     if not cls.recording_enabled:
         raise HTTPException(status_code=403, detail="Lesson recording is not enabled for this class.")
 
+    group_id = getattr(user, "group_id", None) or "unknown"
+    clean_device = (device_id or "").strip() or None
+    allowed, is_takeover_tail = await asyncio.to_thread(
+        check_upload_allowed, group_id, clean_device
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=409,
+            detail={"error": "recording_locked", "status": "another_device"},
+        )
+
     store = _get_store()
     if store is None:
         raise HTTPException(status_code=503, detail="Recording storage is not configured.")
@@ -139,7 +211,6 @@ async def upload_recording(
 
     mime = audio.content_type or "audio/webm"
     rec_id = uuid.uuid4().hex
-    group_id = getattr(user, "group_id", None) or "unknown"
     path = store.object_path(cls.class_id, group_id, rec_id, mime)
 
     with _tracer.start_as_current_span("voice.recording.upload") as span:
@@ -149,7 +220,7 @@ async def upload_recording(
         span.set_attribute("recording.seq", seq)
         gcs_uri = await store.write(path, raw, mime)
 
-    meta = {
+    meta: dict[str, Any] = {
         "recordingId": rec_id,
         "classId": cls.class_id,
         "groupId": group_id,
@@ -163,6 +234,8 @@ async def upload_recording(
         "transcriptStatus": "pending",
         "createdAt": datetime.now(UTC).isoformat(),
     }
+    if clean_device:
+        meta["deviceId"] = clean_device
     set_document(_COLLECTION, rec_id, meta)
     background_tasks.add_task(_transcribe_segment_in_background, rec_id, raw, mime, lang, group_id, duration_ms)
     logger.info(
@@ -172,19 +245,27 @@ async def upload_recording(
         seq,
         len(raw),
     )
-    return {"recordingId": rec_id, "gcsUri": gcs_uri}
+    resp: dict[str, str] = {"recordingId": rec_id, "gcsUri": gcs_uri}
+    if is_takeover_tail:
+        resp["lockLost"] = "true"
+    return resp
 
 
 def _transcript_for_group(group_id: str) -> dict[str, Any]:
-    """Build a group's transcript — ordered segments + joined text. No auth here
-    (callers gate first)."""
+    """Build a group's transcript — deduplicated ordered segments + joined text.
+
+    Picks one run per overlap (grouping by ``deviceId`` when present, falling
+    back to the ``seq``/timing heuristic for older segments) without deleting
+    any stored recording row (group-recording-coordination M1 + Q2). No auth
+    here (callers gate first).
+    """
     docs = query_documents(_COLLECTION, filters=[("groupId", "==", group_id)])
+    chosen = dedupe_recording_docs(docs)
     segments = [
         {"seq": int(d.get("seq", 0)), "text": d.get("transcript", ""), "createdAt": d.get("createdAt", "")}
-        for d in docs
+        for d in chosen
         if (d.get("transcript") or "").strip()
     ]
-    segments.sort(key=lambda s: (s["seq"], s["createdAt"]))
     return {
         "groupId": group_id,
         "segments": segments,

@@ -25,10 +25,12 @@ export function useGroupSession(
   enabled: boolean,
   skillId: string,
   activityId: string,
+  identityKey = "",
 ): UseGroupSessionReturn {
-  // Remembered with the scope it was resolved for, so moving to another
-  // activity never hands back the previous activity's session for a render.
-  const key = `${skillId}::${activityId}`;
+  // Remembered with the identity and scope it was resolved for, so moving to
+  // another activity or switching group identity (1.1.167 M1) never hands back
+  // a previous session for a render.
+  const key = `${identityKey}::${skillId}::${activityId}`;
   const [resolved, setResolved] = useState<{ key: string; session: GroupSession } | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);

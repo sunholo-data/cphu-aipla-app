@@ -117,6 +117,25 @@ def _get_logger(log_id: str) -> Any:
     return gl
 
 
+def classify_turn_trigger(content: str | None) -> str:
+    """Classify a student/synthetic user turn into its research trigger label (1.1.162 M2).
+
+    Returns one of: ``student``, ``greet``, ``sim_event``, ``workbench``,
+    ``idle``, ``stuck``, ``group_talk``.
+    """
+    text = (content or "").strip()
+    if text.startswith("[session_start"):
+        return "greet"
+    if text.startswith("[event_reactive:"):
+        head = text[len("[event_reactive:") :].split("]", 1)[0].strip().lower()
+        if head in ("idle", "stuck", "group_talk"):
+            return head
+        if head.startswith("workbench"):
+            return "workbench"
+        return "sim_event"
+    return "student"
+
+
 def emit_chat_turn(
     *,
     group_id: str,
@@ -142,6 +161,10 @@ def emit_chat_turn(
     tool_call_count: int | None = None,
     model_route: str | None = None,
     group_talk_injected: bool | None = None,
+    trigger: str | None = None,
+    reply_words: int | None = None,
+    reply_sentences: int | None = None,
+    reply_questions: int | None = None,
 ) -> None:
     """Emit one chat turn (student or tutor). Never raises.
 
@@ -202,6 +225,13 @@ def emit_chat_turn(
         # group-talk-to-tutor M1 — the group's recorded talk was in this
         # reply's prompt. NULL = not a group-talk turn, or not recorded.
         "group_talk_injected": group_talk_injected,
+        # 1.1.162 M2 — what triggered this turn: student | greet | sim_event |
+        # workbench | idle | stuck | group_talk. NULL on rows before this shipped.
+        "trigger": trigger,
+        # 1.1.171 M4 — deterministic tutor-reply length metrics (NULL on student rows).
+        "reply_words": reply_words,
+        "reply_sentences": reply_sentences,
+        "reply_questions": reply_questions,
         **_version_fields(),
     }
     try:

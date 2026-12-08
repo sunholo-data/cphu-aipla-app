@@ -29,6 +29,9 @@
     "languageLooksEnglish": "The text looks English, but the students get a Danish tutor. Is that intended?",
     "duplicateColumns": "The table “{table}” has more than one column with the same name: {labels}.",
     "untitledTables": "{count, plural, one {# table has no title} other {# tables have no title}}. With several tables, students and the tutor cannot tell them apart without one.",
-    "untitledTable": "untitled"
+    "untitledTable": "untitled",
+    "instructionsHardToRead": "The student instructions score LIX {lix} (dense text). Shorter sentences or simpler words can make them easier to follow.",
+    "longInstructionSentence": "At least one sentence in the student instructions is {words} words long. Splitting long sentences helps students see what to do first.",
+    "notesWithheld": "Your notes for the tutor are not used: this class's tutor follows the approach “{approach}”. Put anything students must do in the description, or pick a tutor without an approach."
   }
 }

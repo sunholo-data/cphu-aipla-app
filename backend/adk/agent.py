@@ -95,6 +95,7 @@ from adk.sim_author import attach_sim_screenshots, prune_stale_sim_reads, record
 from adk.sim_control_tools import build_sim_control_tools, resolve_sim_control_level
 from adk.superseded_drafts import collapse_superseded_drafts
 from adk.svg_preview import attach_svg_preview, make_final_svg_guard
+from adk.task_kind import build_task_kind_block
 from adk.teacher_focus import build_ilo_precedence_block, inject_teacher_focus, resolve_active_config
 from adk.teaching_precedence import build_tutor_notes_block, inject_framework_preamble_with_precedence
 from adk.tools import resolve_mcp_tools, resolve_tools
@@ -1026,6 +1027,8 @@ def create_agent(
                                 # (_doc_links_after) is the control, not this.
                                 + (build_document_links_block(_active_cfg) if user.group_id else "")
                                 + build_ilo_precedence_block(_active_cfg)
+                                # 1.1.168 M1 — explore vs solve task kind ("" when unset).
+                                + build_task_kind_block(_active_cfg)
                                 # 1.1.141 M3 — pedagogy/persona lines moved out
                                 # of the teaching goal reach the tutor ONLY when
                                 # no approach is teaching. "" otherwise, and ""

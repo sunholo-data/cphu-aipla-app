@@ -566,6 +566,8 @@ class ActivityConfig(BaseModel):
     # teaching approach is teaching (adk/teaching_precedence.build_tutor_notes_block).
     # Default "" composes byte-identically to before the field existed.
     tutor_notes: str = Field(default="", alias="tutorNotes", max_length=2000)
+    # 1.1.168 M1 — whether today's activity is an exploration or a problem to solve.
+    task_kind: Literal["explore", "solve"] | None = Field(default=None, alias="taskKind")
     student_opening: OpeningText = Field(default="", alias="studentOpening")
     starter_prompts: StarterPrompts = Field(default_factory=list, alias="starterPrompts")
     opening_by_teacher: bool = Field(default=False, alias="openingByTeacher")

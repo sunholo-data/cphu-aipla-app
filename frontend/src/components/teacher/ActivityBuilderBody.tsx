@@ -15,7 +15,7 @@ import { useCopilotEntry } from "@/components/teacher/copilot";
 import type { ActivityBuilder } from "@/hooks/useActivityBuilder";
 import { TeachingGoalLint, TutorNotesField } from "@/components/teacher/TeachingGoalLint";
 import { useT } from "@/i18n";
-import { languageHint, tableHints, type BuilderHint } from "@/lib/builderHints";
+import { collectActivityBuilderHints, type BuilderHint } from "@/lib/builderHints";
 import { runGoalLint, type GoalLintContext } from "@/lib/teachingGoalLint";
 
 interface ActivityBuilderBodyProps {
@@ -355,19 +355,9 @@ function ToggleLink({
   );
 }
 
-/** Every hint the builder's current state earns (1.1.151). */
+/** Every hint the builder's current state earns (1.1.151 + 1.1.169). */
 function collectBuilderHints(b: ActivityBuilder): BuilderHint[] {
-  const labels = [
-    ...b.table.flatMap((tbl) => [tbl.title, ...tbl.columns.map((c) => c.label)]),
-    ...b.checklist.map((c) => c.label),
-    ...b.writing.map((w) => w.title),
-  ].filter((s): s is string => typeof s === "string" && s.trim() !== "");
-  const hints: BuilderHint[] = [];
-  const lang = languageHint({ language: b.language, title: b.title, teachingGoal: b.teachingGoal, labels });
-  if (lang) hints.push(lang);
-  // 1.1.151 F9 — duplicate column labels, untitled tables among several.
-  hints.push(...tableHints(b.table));
-  return hints;
+  return collectActivityBuilderHints(b);
 }
 
 function Field({

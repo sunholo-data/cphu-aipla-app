@@ -342,7 +342,28 @@ class TeachingFramework(BaseModel):
     # for why the two must never be one field.
     sources: list[ApproachSource] = Field(default_factory=list, max_length=MAX_APPROACH_SOURCES)
 
+    # 1.1.162 M1 — per-approach interjection policy (decided 2026-12-08).
+    # Absent = today's behaviour byte for byte (passthrough guarantee).
+    interjection: InterjectionPolicy | None = None
+
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    @model_validator(mode="after")
+    def _interjection_group_talk_requires_setting(self) -> TeachingFramework:
+        """Refuse a ``group_talk`` interjection trigger on a one-to-one approach.
+
+        The transcript only reaches the prompt for ``group_talk`` approaches, so
+        a one-to-one tutor would be interjecting about talk it cannot see.
+        """
+        if (
+            self.interjection is not None
+            and self.interjection.triggers.group_talk is not None
+            and self.setting != "group_talk"
+        ):
+            raise ValueError(
+                "interjection.triggers.group_talk requires setting='group_talk'"
+            )
+        return self
 
     @model_validator(mode="after")
     def _sources_only_on_custom(self) -> TeachingFramework:
@@ -396,6 +417,64 @@ class TeachingFramework(BaseModel):
         return [b.text for c in self.constructs for b in c.behaviours if b.dimension == dimension]
 
 
+# 1.1.162 M1 — per-approach interjection policy (decided 2026-12-08).
+SimEventKind = Literal["sim_run", "step_advance", "measurement_commit", "completion"]
+WorkbenchEventKind = Literal["table_row", "calculation", "writing", "checklist"]
+
+
+class SimEventsTrigger(BaseModel):
+    kinds: list[SimEventKind] = Field(default_factory=list)
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+
+class WorkbenchTrigger(BaseModel):
+    kinds: list[WorkbenchEventKind] = Field(default_factory=list)
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+
+class IdleTrigger(BaseModel):
+    after_seconds: int = Field(default=240, ge=180, alias="afterSeconds")
+    max_per_session: int = Field(default=1, ge=0, alias="maxPerSession")
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+
+class StuckTrigger(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+
+class GroupTalkTrigger(BaseModel):
+    min_new_chars: int = Field(default=200, ge=1, alias="minNewChars")
+    when: str = Field(..., min_length=1, max_length=1000)
+    max_per_session: int = Field(default=3, ge=0, alias="maxPerSession")
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+
+class InterjectionTriggers(BaseModel):
+    sim_events: SimEventsTrigger | None = Field(default=None, alias="simEvents")
+    workbench: WorkbenchTrigger | None = None
+    idle: IdleTrigger | None = None
+    stuck: StuckTrigger | None = None
+    group_talk: GroupTalkTrigger | None = Field(default=None, alias="groupTalk")
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+
+class InterjectionPolicy(BaseModel):
+    """Per-approach interjection policy (1.1.162 M1).
+
+    Absent on a framework = today's behaviour byte for byte (passthrough).
+    ``triggers: {}`` is legal and declares explicit restraint (never interject).
+    """
+
+    min_spacing_seconds: int = Field(default=90, ge=30, alias="minSpacingSeconds")
+    max_per_session: int = Field(default=6, ge=0, alias="maxPerSession")
+    triggers: InterjectionTriggers = Field(default_factory=InterjectionTriggers)
+    rationale: str = Field(default="", max_length=2000)
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+
+TeachingFramework.model_rebuild()
+
+
 __all__ = [
     "MAX_APPROACH_SOURCES",
     "ApproachSource",
@@ -403,7 +482,16 @@ __all__ = [
     "Construct",
     "FrameworkLayer",
     "FrameworkStatus",
+    "GroupTalkTrigger",
+    "IdleTrigger",
     "InquiryDimension",
+    "InterjectionPolicy",
+    "InterjectionTriggers",
     "Provenance",
+    "SimEventKind",
+    "SimEventsTrigger",
+    "StuckTrigger",
     "TeachingFramework",
+    "WorkbenchEventKind",
+    "WorkbenchTrigger",
 ]

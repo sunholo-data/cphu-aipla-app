@@ -25,6 +25,7 @@ PURPOSES: dict[str, str] = {
     "chat_title": "the title of a new chat, from its first messages (every student chat)",
     "compaction": "the summary that replaces the start of a long conversation",
     "live_summary": "the teacher's live overview of a class, from group signals",
+    "live_synopsis": "a short live synopsis of one group's last few minutes (work + audio transcript)",
     "chat_summary": "themes across student chat excerpts (analytics chat)",
     "analysis": "after-the-fact analysis: rubric scoring, report narrative, fidelity, goal lint",
     "document_extract": "text from an uploaded PDF or image (must read PDFs)",

@@ -52,6 +52,8 @@ def add_version(
     artefact_id: str | None,
     hidden_terms: list[str] | None = None,
     session_id: str | None = None,
+    origin: str | None = None,
+    compat_report: dict[str, Any] | None = None,
 ) -> int:
     """Record one checked submission; returns its version number (1-based)."""
     _check_id(draft_id)
@@ -75,24 +77,25 @@ def add_version(
         return fields, n
 
     n = transact_document(DRAFTS, draft_id, bump)
-    set_document(
-        VERSIONS,
-        f"{draft_id}__v{n}",
-        {
-            "draftId": draft_id,
-            "ownerUid": owner_uid,
-            "version": n,
-            "html": index_html,
-            "yaml": catalogue_yaml or "",
-            "level": level,
-            "reasons": reasons[:10],
-            "screenshots": screenshots,
-            # What the student must work out, as checked: publishing re-runs the
-            # leak gate on exactly this version with exactly these terms.
-            "hiddenTerms": list(hidden_terms or [])[:20],
-            "createdAt": now,
-        },
-    )
+    version_doc: dict[str, Any] = {
+        "draftId": draft_id,
+        "ownerUid": owner_uid,
+        "version": n,
+        "html": index_html,
+        "yaml": catalogue_yaml or "",
+        "level": level,
+        "reasons": reasons[:10],
+        "screenshots": screenshots,
+        # What the student must work out, as checked: publishing re-runs the
+        # leak gate on exactly this version with exactly these terms.
+        "hiddenTerms": list(hidden_terms or [])[:20],
+        "createdAt": now,
+    }
+    if origin:
+        version_doc["origin"] = origin
+    if compat_report is not None:
+        version_doc["compatReport"] = compat_report
+    set_document(VERSIONS, f"{draft_id}__v{n}", version_doc)
     return n
 
 

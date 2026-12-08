@@ -25,7 +25,7 @@ import { StudentViewPicker } from "@/components/teacher/StudentViewPicker";
 import { WORKSPACE_KINDS, kindCount, type WorkspaceKind } from "@/components/teacher/WorkspaceElements";
 import type { ActivityBuilder } from "@/hooks/useActivityBuilder";
 import { useT } from "@/i18n";
-import { languageHint, tableHints, type BuilderHint } from "@/lib/builderHints";
+import { collectActivityBuilderHints, type BuilderHint } from "@/lib/builderHints";
 import type { ClassPayload, Language } from "@/lib/teacherApi";
 
 import type { WizardStep } from "./WizardFrame";
@@ -47,18 +47,9 @@ export function addedKinds(b: ActivityBuilder): WorkspaceKind[] {
     .map((k) => k.kind);
 }
 
-/** Every soft hint the draft earns (1.1.151) — the same checks the editor runs. */
+/** Every soft hint the draft earns (1.1.151 + 1.1.169) — shared with the editor. */
 function draftHints(b: ActivityBuilder): BuilderHint[] {
-  const labels = [
-    ...b.table.flatMap((tbl) => [tbl.title, ...tbl.columns.map((c) => c.label)]),
-    ...b.checklist.map((c) => c.label),
-    ...b.writing.map((w) => w.title),
-  ].filter((s): s is string => typeof s === "string" && s.trim() !== "");
-  const hints: BuilderHint[] = [];
-  const lang = languageHint({ language: b.language, title: b.title, teachingGoal: b.teachingGoal, labels });
-  if (lang) hints.push(lang);
-  hints.push(...tableHints(b.table));
-  return hints;
+  return collectActivityBuilderHints(b);
 }
 
 /**

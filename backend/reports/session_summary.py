@@ -157,22 +157,26 @@ def _count_sim_runs(state: dict[str, Any]) -> int:
 def _voice_transcript_for_group(group_code: str) -> tuple[str, float, int]:
     """``(joined transcript, total audio minutes, recorded segment count)`` for the
     group's recording — fed to the narrative + the report's "what's included" line
-    (1.1.36). Mirrors ``recording_routes._transcript_for_group``; kept local to avoid
-    importing the recording router. Best-effort: ``("", 0.0, 0)`` on any error."""
+    (1.1.36). Deduplicates overlapping two-device runs without deleting rows and
+    computes minutes from ``sizeBytes`` (not ``durationMs``) so a slept laptop
+    cannot inflate the total (group-recording-coordination M1, 2026-12-08).
+    Best-effort: ``("", 0.0, 0)`` on any error."""
+    from adk.group_talk_context import dedupe_recording_docs, estimate_audio_seconds
+
     try:
         docs = query_documents("recordings", filters=[("groupId", "==", group_code)])
     except Exception as exc:
         log.warning("voice transcript lookup failed for group=%s: %s", group_code, exc)
         return "", 0.0, 0
-    total_ms = sum(int(d.get("durationMs", 0) or 0) for d in docs)
-    segments = [
-        (int(d.get("seq", 0)), str(d.get("createdAt", "")), (d.get("transcript") or "").strip())
-        for d in docs
+    chosen = dedupe_recording_docs(docs)
+    total_seconds = sum(estimate_audio_seconds(d) for d in chosen)
+    texts = [
+        (d.get("transcript") or "").strip()
+        for d in chosen
         if (d.get("transcript") or "").strip()
     ]
-    segments.sort(key=lambda s: (s[0], s[1]))
-    text = " ".join(t for _, _, t in segments)
-    return text, round(total_ms / 60000.0, 1), len(docs)
+    text = " ".join(texts)
+    return text, round(total_seconds / 60.0, 1), len(chosen)
 
 
 async def summarize_session(session_id: str) -> SessionSummary | None:

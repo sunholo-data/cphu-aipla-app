@@ -368,6 +368,7 @@ from protocols.voice_routes import router as voice_router  # noqa: E402
 from protocols.writing_progress_routes import router as writing_progress_router  # noqa: E402
 from skills.routes import router as skills_router  # noqa: E402
 from skills.skill_processor import (  # noqa: E402
+    SessionNotYoursError,
     SessionScopeMismatchError,
     SkillNotFoundError,
     SpendNotAuthorisedError,
@@ -831,6 +832,14 @@ async def stream_skill(
         raise HTTPException(
             status_code=409,
             detail={"error": "turn_in_progress", "group_id": exc.group_id},
+        ) from exc
+    except SessionNotYoursError as exc:
+        # 1.1.167 M2 — the threadId belongs to another group's conversation.
+        # Refuse with 403 before Agent Engine is touched.
+        reset_current_tracker(_tracker_token)
+        raise HTTPException(
+            status_code=403,
+            detail={"error": "session_not_yours", "session_id": exc.session_id},
         ) from exc
     except SessionScopeMismatchError as exc:
         # 1.1.145 M3 — the threadId belongs to another activity of this group.

@@ -91,6 +91,46 @@ class SessionScopeMismatchError(Exception):
         self.found = found
 
 
+class SessionNotYoursError(Exception):
+    """Raised when a group caller writes to a session owned by another group (1.1.167 M2).
+
+    The streaming route collapses it into HTTP 403 ``{"error": "session_not_yours"}``
+    before Agent Engine is touched, so a preview or stale tab never silently collides
+    on another group's conversation.
+    """
+
+    def __init__(self, session_id: str, expected_group: str, found_group: str) -> None:
+        super().__init__(
+            f"Session {session_id!r} belongs to group {found_group!r}, not {expected_group!r}"
+        )
+        self.session_id = session_id
+        self.expected_group = expected_group
+        self.found_group = found_group
+
+
+def _assert_session_owned_by_group(session_id: str, group_id: str) -> None:
+    """Refuse a group turn on a session owned by a different group (1.1.167 M2).
+
+    Sessions without a recorded ``group_code`` pass; a read failure also passes
+    loudly so a Firestore blip does not lock out a student's turn.
+    """
+    from db.chat_sessions import get_session_index
+
+    try:
+        idx = get_session_index(session_id)
+    except Exception as exc:
+        logger.warning(
+            "session ownership check could not read %s (allowing): %s", session_id, exc
+        )
+        return
+    if idx is None or not idx.group_code:
+        return
+    if idx.group_code != group_id:
+        raise SessionNotYoursError(
+            session_id, expected_group=group_id, found_group=idx.group_code
+        )
+
+
 def _assert_session_in_scope(session_id: str, scope: str) -> None:
     """Refuse a group turn on a session created for another activity (M3).
 
@@ -270,6 +310,7 @@ async def process_skill_request(
     devices_present = 0
     if group_id and scope is not None:
         if session_id:
+            _assert_session_owned_by_group(session_id, group_id)
             _assert_session_in_scope(session_id, scope)
         lock_token = uuid.uuid4().hex
         if not acquire_turn_lock(group_id, lock_token, activity_id=scope):

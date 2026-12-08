@@ -295,6 +295,22 @@ async def post_iframe_context(
     # Gate 2: session exists
     idx = _require_session(session_id)
 
+    # 1.1.167 M2: a group may write only to its own conversation. Check group
+    # ownership before general access so any foreign group always gets the
+    # typed `session_not_yours` 403 before Agent Engine is touched.
+    if user.group_id and idx.group_code and idx.group_code != user.group_id:
+        log.info(
+            "iframe_context: session not owned by group uid=%s group=%s owner_group=%s session_id=%s",
+            user.uid,
+            user.group_id,
+            idx.group_code,
+            session_id,
+        )
+        raise HTTPException(
+            status_code=403,
+            detail={"error": "session_not_yours", "session_id": session_id},
+        )
+
     # Gate 3: caller can access the session (same 5-type policy as the
     # existing GET /sessions/{id} endpoint)
     ctx = request.state.access

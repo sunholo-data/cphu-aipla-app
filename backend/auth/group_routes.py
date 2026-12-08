@@ -28,7 +28,7 @@ GET produces:
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
@@ -613,6 +613,9 @@ class GroupPulseResponse(BaseModel):
     # 1.1.53 M3 — how many devices are on this (group, activity) right now. A
     # count, never identities (single group voice). Drives the "N here" indicator.
     activeDevices: int = 0
+    # group-recording-coordination M2/M3 — whether no device, this device, or
+    # another device in the group currently holds the lesson recording lock.
+    recording: Literal["none", "this_device", "another_device"] = "none"
 
 
 @router.get("/pulse", response_model=GroupPulseResponse)
@@ -639,14 +642,16 @@ async def group_pulse_endpoint(
     active_devices = touch_presence(user.group_id, device, activity_id=activityId) if device else 0
     # 1.1.161 — "this group's page is open" for the teacher's live label.
     # Throttled to one write per group per 20 s; never raises.
-    from db.group_work import touch_seen
+    from db.group_work import refresh_recording_heartbeat, touch_seen
 
     touch_seen(user.group_id)
+    recording_status = refresh_recording_heartbeat(user.group_id, device)
     return GroupPulseResponse(
         revision=int(p["revision"]),
         turnInFlight=bool(p["in_flight"]),
         turnStartedAt=p["started_at"],  # type: ignore[arg-type]
         activeDevices=active_devices,
+        recording=recording_status,
     )
 
 

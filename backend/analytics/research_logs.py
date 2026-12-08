@@ -84,6 +84,9 @@ ROLE_TUTOR = "tutor"
 #: that the conversation was opened by the system rather than by the student,
 #: which is itself a fact about the interaction.
 SYNTHETIC_CONTENT = ("[session_start]",)
+# 1.1.166 — synthetic triggers include both `[session_start]` and every
+# `[event_reactive:*]` sentinel; exclude both from student-turn counts.
+_IS_SYNTHETIC_SQL = "(content IN UNNEST(@synthetic) OR STARTS_WITH(IFNULL(content, ''), '[event_reactive:'))"
 
 #: Hard ceiling on any single query's returned rows. A researcher paging a
 #: dataset is not a reason to stream an unbounded result into a browser.
@@ -123,6 +126,10 @@ def _turns_cte() -> str:
         SAFE_CAST(SAFE_CAST({j.format("tool_call_count")} AS FLOAT64) AS INT64) AS tool_call_count,
         {j.format("model_route")} AS model_route,
         SAFE_CAST({j.format("group_talk_injected")} AS BOOL) AS group_talk_injected,
+        {j.format("trigger")} AS trigger,
+        SAFE_CAST(SAFE_CAST({j.format("reply_words")} AS FLOAT64) AS INT64) AS reply_words,
+        SAFE_CAST(SAFE_CAST({j.format("reply_sentences")} AS FLOAT64) AS INT64) AS reply_sentences,
+        SAFE_CAST(SAFE_CAST({j.format("reply_questions")} AS FLOAT64) AS INT64) AS reply_questions,
         {j.format("revision")} AS revision,
         {j.format("app_version")} AS app_version
       FROM {table_ref(CHAT_TURN_TABLE)}
@@ -261,9 +268,9 @@ def list_sessions(
           ANY_VALUE(skill_id) AS skill_id,
           ANY_VALUE(revision) AS revision,
           COUNT(*) AS turns,
-          COUNTIF(role = '{ROLE_STUDENT}') AS student_turns,
+          COUNTIF(role = '{ROLE_STUDENT}' AND NOT {_IS_SYNTHETIC_SQL}) AS student_turns,
           COUNTIF(role = '{ROLE_TUTOR}') AS tutor_turns,
-          COUNTIF(content IS NOT NULL AND content != '' AND content NOT IN UNNEST(@synthetic)) AS readable_turns,
+          COUNTIF(content IS NOT NULL AND content != '' AND NOT {_IS_SYNTHETIC_SQL}) AS readable_turns,
           MIN(ts) AS started_at,
           MAX(ts) AS last_at
         FROM turns
@@ -289,7 +296,7 @@ def session_transcript(session_id: str) -> list[dict[str, Any]]:
         SELECT ts, turn_index, role, content, model, framework_id, tutor_id,
                persona_id, class_id, activity_id, interaction_style,
                teaching_source, group_id, skill_id, revision, app_version,
-               content IN UNNEST(@synthetic) AS is_synthetic
+               {_IS_SYNTHETIC_SQL} AS is_synthetic
         FROM turns
         WHERE session_id = @session_id AND {_STUDENT_ONLY}
         ORDER BY turn_index NULLS LAST, ts
@@ -375,7 +382,7 @@ def _timeline_turns(session_id: str, group_id: str | None) -> list[dict[str, Any
         WITH turns AS ({_turns_cte()})
         SELECT ts, turn_index, role, content, model, latency_ms, framework_id,
                tutor_id, class_id, activity_id, group_id,
-               content IN UNNEST(@synthetic) AS is_synthetic
+               {_IS_SYNTHETIC_SQL} AS is_synthetic
         FROM turns
         WHERE session_id = @session_id AND {_STUDENT_ONLY}{group_clause}
         ORDER BY turn_index NULLS LAST, ts
@@ -489,7 +496,8 @@ def export_turns(
         SELECT ts, session_id, group_id, turn_index, role, content,
                framework_id, tutor_id, persona_id, class_id, activity_id,
                interaction_style, teaching_source, model, token_in, token_out,
-               group_talk_injected, skill_id, revision, app_version
+               group_talk_injected, trigger, reply_words, reply_sentences, reply_questions,
+               skill_id, revision, app_version
         FROM turns
         {where}
         ORDER BY ts DESC

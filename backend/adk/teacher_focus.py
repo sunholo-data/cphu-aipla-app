@@ -138,6 +138,7 @@ def _activity_to_config(activity: Activity, *, class_id: str) -> ActivityConfig:
         title=activity.title,
         teachingGoal=activity.teaching_goal,
         tutorNotes=activity.tutor_notes,
+        taskKind=activity.task_kind,
         studentOpening=activity.student_opening,
         starterPrompts=activity.starter_prompts,
         openingByTeacher=activity.opening_by_teacher,

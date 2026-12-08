@@ -298,7 +298,7 @@ function ChatPageInner({
     session: groupSession,
     failed: groupSessionFailed,
     retry: retryGroupSession,
-  } = useGroupSession(isGroup, skillId, activityId);
+  } = useGroupSession(isGroup, skillId, activityId, user.uid);
 
   // The URL follows the server's choice (a reload, a copied link or the resume
   // banner all read it), never the other way round: a stale ?session= — a
@@ -1319,8 +1319,14 @@ function ChatShell({
   // read context. The ref pattern lets us write the latest wiring on
   // each render without re-rendering the provider.
   const setProactiveSimWiring = useSetProactiveSimWiring();
+  // 1.1.154 M1 — never interrupt a student's draft with a proactive turn.
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
   const onProactiveTrigger = useCallback(
     (trigger: string, attachments?: EncodedImage[]) => {
+      if (draftRef.current.trim().length > 0) {
+        return;
+      }
       void sendMessage(trigger, {
         documentIds: outgoingDocIds,
         resumedSession: enteredViaResume,
@@ -1674,6 +1680,7 @@ function ChatShell({
               className="flex items-center gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
+                if (inputDisabled) return;
                 void handleSend();
               }}
             >
@@ -1725,7 +1732,9 @@ function ChatShell({
                 onPaste={imagesAllowed && !inputDisabled ? images.handlePaste : undefined}
                 placeholder={t("placeholder")}
                 className="min-w-0 flex-1 rounded-md border px-3 py-2 text-base sm:text-sm"
-                disabled={inputDisabled}
+                // 1.1.154 M1 — stay typable while the tutor streams; submit is
+                // still guarded by `inputDisabled`.
+                disabled={error !== null}
               />
               {isLoading ? (
                 <button

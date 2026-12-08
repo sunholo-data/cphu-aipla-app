@@ -194,6 +194,7 @@ purposes:
   chat_title: "gemini-3-5-flash-lite"
   compaction: "gemini-3-8-flash"
   live_summary: "gemini-3-5-flash-lite"
+  live_synopsis: "gemini-3-5-flash-lite"
   chat_summary: "gemini-3-5-flash-lite"
   analysis: "gemini-3-8-flash"
   document_extract: "gemini-3-5-flash-lite"
