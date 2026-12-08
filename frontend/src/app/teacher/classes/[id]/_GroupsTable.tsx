@@ -109,6 +109,10 @@ export interface GroupsTableProps {
    *  teacher's names and imports no API client, so the page supplies the
    *  panel and the panel does the fetching. Absent: rows do not open. */
   renderRecent?: (code: string) => ReactNode;
+  /** A header action placed before the Excel menu: the page's "Print sheets"
+   *  (1.1.165). The sheet is per group code, so the Lesson tab, where the
+   *  codes are, is where a teacher looks for it. */
+  printAction?: ReactNode;
 }
 
 export function GroupsTable({
@@ -130,6 +134,7 @@ export function GroupsTable({
   onReset,
   onRevoke,
   renderRecent,
+  printAction,
 }: GroupsTableProps) {
   const t = useT("ClassDetailPage");
   const tList = useT("ClassListSheet");
@@ -150,6 +155,7 @@ export function GroupsTable({
       description={description}
       action={
         <>
+          {printAction}
           <MenuButton
             label={t("excelMenu")}
             icon={<FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />}

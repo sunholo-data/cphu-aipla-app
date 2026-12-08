@@ -53,7 +53,7 @@ import { TeacherTabs } from "@/components/teacher/ui/TeacherTabs";
 import { citedDocIds, FailedMaterialsWarning, useRagStatuses } from "@/components/teacher/FailedMaterialsWarning";
 import { TeacherPage } from "@/components/teacher/ui/TeacherPage";
 import { CompareGroupsLink } from "@/components/teacher/compare/CompareGroupsLink";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { LoadError } from "@/components/ui/load-error";
 import { RowMenu } from "@/components/ui/row-menu";
@@ -441,6 +441,35 @@ export default function TeacherClassDetailPage() {
   const newActivityHref = `/teacher/activities/new?classId=${encodeURIComponent(theClass.classId)}`;
   const assignedCount = (theClass.activityIds ?? []).length;
 
+  // 1.1.165 — the activity sheet is one page per group code, so it belongs
+  // beside the codes on the Lesson tab too (teachers did not find it under
+  // Setup). One activity: a direct link. Several: pick which one.
+  const sheetHref = (activityId: string) =>
+    `/teacher/classes/${encodeURIComponent(theClass.classId)}/sheet/${encodeURIComponent(activityId)}`;
+  const printIcon = <Printer className="h-3.5 w-3.5" aria-hidden="true" />;
+  const printAction =
+    assignedActivities.length === 0 || liveCodes.length === 0 ? null : assignedActivities.length === 1 ? (
+      <Link
+        href={sheetHref(assignedActivities[0].activityId)}
+        title={t("printSheetsHint")}
+        data-testid="print-sheets"
+        className={buttonVariants({ variant: "secondary", size: "sm" })}
+      >
+        {printIcon}
+        {t("printSheets")}
+      </Link>
+    ) : (
+      <MenuButton
+        label={t("printSheets")}
+        icon={printIcon}
+        items={assignedActivities.map((activity) => ({
+          id: `print-sheet-${activity.activityId}`,
+          label: activity.title?.trim() || activity.activityId,
+          onSelect: () => router.push(sheetHref(activity.activityId)),
+        }))}
+      />
+    );
+
   // ── views ──────────────────────────────────────────────────────────────────
 
   const lessonView = (
@@ -470,6 +499,7 @@ export default function TeacherClassDetailPage() {
         onReset={(code) => void handleResetSession(code)}
         onRevoke={(code) => void handleRevokeCode(code)}
         renderRecent={(code) => <GroupRecent classId={theClass.classId} code={code} />}
+        printAction={printAction}
       />
     </>
   );

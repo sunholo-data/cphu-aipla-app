@@ -348,6 +348,40 @@ describe("/teacher/classes/[id] — Lesson: the one groups table", () => {
     );
   });
 
+  // 1.1.165 — the sheet is one page per group code; teachers looked for it
+  // beside the codes, not under Setup (2026-12-08).
+  it("offers 'Print sheets' beside the codes, straight to the sheet for a one-activity class", async () => {
+    setTab("lesson");
+    listActivitiesSpy.mockResolvedValue({ activities: [makeActivity()], total: 1, limit: 200, offset: 0 });
+    await openTheClass(makeClassPayload({ activityIds: ["act-pset"] }));
+    const link = await screen.findByTestId("print-sheets");
+    expect(link).toHaveAttribute("href", "/teacher/classes/class-7b-physics-a/sheet/act-pset");
+    expect(link).toHaveTextContent("Print sheets");
+  });
+
+  it("asks which activity when the class has several", async () => {
+    setTab("lesson");
+    listActivitiesSpy.mockResolvedValue({
+      activities: [makeActivity(), makeActivity({ activityId: "act-energy", title: "Energy basics" })],
+      total: 2,
+      limit: 200,
+      offset: 0,
+    });
+    await openTheClass(makeClassPayload({ activityIds: ["act-pset", "act-energy"] }));
+    const { items } = await openMenu(/print sheets/i);
+    expect(items.map((i) => i.textContent)).toEqual(["Problem-set hints (Boldkast)", "Energy basics"]);
+    fireEvent.click(items[1]);
+    expect(nav.push).toHaveBeenCalledWith("/teacher/classes/class-7b-physics-a/sheet/act-energy");
+  });
+
+  it("shows no 'Print sheets' when the class has no activity", async () => {
+    setTab("lesson");
+    await openTheClass();
+    await screen.findByTestId("groups-table");
+    expect(screen.queryByTestId("print-sheets")).toBeNull();
+    expect(screen.queryByRole("button", { name: /print sheets/i })).toBeNull();
+  });
+
   it("puts Copy code, Start a new conversation and Revoke in the row's ⋯ menu", async () => {
     const writeText = stubClipboard(async () => {});
     await openTheClass();

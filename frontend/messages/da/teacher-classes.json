@@ -488,7 +488,9 @@
     "whereSim": "i simuleringen",
     "whereDocument": "læser",
     "sheet": "Ark",
-    "sheetTitle": "Print et ark pr. gruppe til {title}"
+    "sheetTitle": "Print et ark pr. gruppe til {title}",
+    "printSheets": "Print ark",
+    "printSheetsHint": "Én side pr. gruppe, til print eller som Word"
   },
   "LiveClassView": {
     "secondsAgo": "for {n} sek. siden",

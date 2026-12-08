@@ -488,7 +488,9 @@
     "whereSim": "in the simulation",
     "whereDocument": "reading",
     "sheet": "Sheet",
-    "sheetTitle": "Print one sheet per group for {title}"
+    "sheetTitle": "Print one sheet per group for {title}",
+    "printSheets": "Print sheets",
+    "printSheetsHint": "One page per group, to print or download as Word"
   },
   "LiveClassView": {
     "secondsAgo": "{n}s ago",
