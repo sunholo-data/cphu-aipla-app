@@ -389,3 +389,65 @@ because a view over the not-yet-created raw table fails the whole apply.
   ```
 
   Dev has no views; readers use `analytics/research_logs._tool_calls_cte`.
+
+---
+
+## 2026-12-08 — Private researcher file-transfer dropbox bucket (`aipla-dev-2026`)
+
+**Purpose:** Private GCS dropbox (`gs://aipla-dev-2026-dropbox`) for transferring
+research files (e.g. videos of student work) between researchers with Google
+accounts. Intentionally **dev-project only** and **out of Terraform**
+(`infrastructure/env/storage.tf`) so `test` and `prod` stay clean. The app
+runtime SA (`aipla-v6@aipla-dev-2026.iam.gserviceaccount.com`) has **no** access.
+
+**Console URL (bookmark for researchers):**
+`https://console.cloud.google.com/storage/browser/aipla-dev-2026-dropbox?project=aipla-dev-2026`
+
+### Commands applied
+
+```bash
+gcloud storage buckets create gs://aipla-dev-2026-dropbox \
+  --project=aipla-dev-2026 \
+  --location=europe-north1 \
+  --default-storage-class=STANDARD \
+  --uniform-bucket-level-access \
+  --public-access-prevention
+
+# 30-day auto-delete lifecycle rule (transient transfer dropbox, not an archive)
+gcloud storage buckets update gs://aipla-dev-2026-dropbox \
+  --project=aipla-dev-2026 \
+  --lifecycle-file=<(echo '{"lifecycle":{"rule":[{"action":{"type":"Delete"},"condition":{"age":30}}]}}')
+```
+
+### Bucket-scoped IAM (researchers from `prod` + `dev`, excluding `test-researcher@example.dk`)
+
+Each researcher received `roles/storage.objectUser` (upload/download/list/delete
+objects) and `roles/storage.legacyBucketReader` (browse bucket directly in GCP
+Console without project-level Viewer):
+
+- `aswin.rangkuti@ind.ku.dk`
+- `aswin.rangkuti.89@gmail.com`
+- `atharva.dange@ind.ku.dk`
+- `jbruun@ind.ku.dk`
+- `m@sunholo.com`
+- `sanneharder@gmail.com`
+- `sofie.poulsen@ind.ku.dk`
+
+*(Project owners `m@sunholo.com` and `mark.edmondson@ind.ku.dk` also inherit
+owner access via `aipla-dev-2026`.)*
+
+### Adding or removing a researcher later
+
+```bash
+# Grant
+gcloud storage buckets add-iam-policy-binding gs://aipla-dev-2026-dropbox \
+  --project=aipla-dev-2026 --member="user:<email>" --role="roles/storage.objectUser"
+gcloud storage buckets add-iam-policy-binding gs://aipla-dev-2026-dropbox \
+  --project=aipla-dev-2026 --member="user:<email>" --role="roles/storage.legacyBucketReader"
+
+# Revoke
+gcloud storage buckets remove-iam-policy-binding gs://aipla-dev-2026-dropbox \
+  --project=aipla-dev-2026 --member="user:<email>" --role="roles/storage.objectUser"
+gcloud storage buckets remove-iam-policy-binding gs://aipla-dev-2026-dropbox \
+  --project=aipla-dev-2026 --member="user:<email>" --role="roles/storage.legacyBucketReader"
+```
