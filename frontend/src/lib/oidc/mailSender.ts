@@ -1,3 +1,4 @@
+import { createHmac, randomUUID } from "node:crypto";
 import type { Mail } from "@/lib/oidc/realmClient";
 
 export interface RenderedMail {
@@ -7,12 +8,69 @@ export interface RenderedMail {
   toName?: string;
 }
 
+export interface ScalewayAdditionalHeader {
+  key: string;
+  value: string;
+}
+
+export interface SunholoMailHeaderInput {
+  realm: string;
+  env: string;
+  event: string;
+  deliveryId: string;
+  to: string;
+  replyTo?: string;
+  signingSecret?: string;
+}
+
 export interface ScalewayTemConfig {
   apiKey: string;
   projectId: string;
   region: string;
   fromEmail: string;
   fromName: string;
+  replyTo: string;
+  realm: string;
+  env: string;
+  headerSigningSecret?: string;
+}
+
+/**
+ * Compute the 64-character lowercase hex HMAC-SHA256 signature for Sunholo
+ * outbound mail headers. Byte-for-byte compatible with
+ * `sunholo-data/auth-server/src/mail-headers.ts`.
+ */
+export function signMailHeaders(
+  secret: string,
+  meta: Pick<SunholoMailHeaderInput, "realm" | "env" | "event" | "deliveryId" | "to">,
+): string {
+  const canonical = `${meta.realm}.${meta.env}.${meta.event}.${meta.deliveryId}.${meta.to.trim().toLowerCase()}`;
+  return createHmac("sha256", secret).update(canonical).digest("hex");
+}
+
+export function buildSunholoMailHeaders(input: SunholoMailHeaderInput): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Auto-Submitted": "auto-generated",
+    "List-Id": `<auth.${input.realm}.sunholo.com>`,
+    "X-Entity-Ref-ID": `<${input.deliveryId}>`,
+    "X-Sunholo-Realm": input.realm,
+    "X-Sunholo-Env": input.env,
+    "X-Sunholo-Event": input.event,
+    "X-Sunholo-Delivery-Id": input.deliveryId,
+  };
+  if (input.replyTo && input.replyTo.trim().length > 0) {
+    headers["Reply-To"] = input.replyTo.trim();
+  }
+  if (input.signingSecret && input.signingSecret.length > 0) {
+    headers["X-Sunholo-Sig"] = signMailHeaders(input.signingSecret, input);
+  }
+  return headers;
+}
+
+export function toScalewayAdditionalHeaders(
+  input: SunholoMailHeaderInput,
+): ScalewayAdditionalHeader[] {
+  return Object.entries(buildSunholoMailHeaders(input)).map(([key, value]) => ({ key, value }));
 }
 
 export function getScalewayTemConfig(): ScalewayTemConfig | null {
@@ -23,15 +81,25 @@ export function getScalewayTemConfig(): ScalewayTemConfig | null {
     apiKey,
     projectId,
     region: process.env.SCW_TEM_REGION?.trim() || "fr-par",
-    fromEmail: process.env.MAIL_FROM_EMAIL?.trim() || "noreply@mail.sunholo.com",
+    fromEmail: process.env.MAIL_FROM_EMAIL?.trim() || "aipla@mail.sunholo.com",
     fromName: process.env.MAIL_FROM_NAME?.trim() || "AIPLA",
+    replyTo: process.env.MAIL_REPLY_TO?.trim() || "support@sunholo.com",
+    realm: process.env.MAIL_REALM?.trim() || "aipla",
+    env: process.env.MAIL_ENV?.trim() || "dev",
+    headerSigningSecret: process.env.MAIL_HEADER_SIGNING_SECRET?.trim() || undefined,
   };
 }
 
 export function renderOidcMail(mail: Mail): RenderedMail {
   if (mail.template === "invite") {
     const isEn = mail.locale.toLowerCase().startsWith("en");
-    const greeting = mail.name ? (isEn ? `Hi ${mail.name},` : `Hej ${mail.name},`) : isEn ? "Hi," : "Hej,";
+    const greeting = mail.name
+      ? isEn
+        ? `Hi ${mail.name},`
+        : `Hej ${mail.name},`
+      : isEn
+        ? "Hi,"
+        : "Hej,";
     if (isEn) {
       return {
         toEmail: mail.to,
@@ -102,8 +170,21 @@ export async function sendViaScalewayTem(
   mail: Mail,
   cfg: ScalewayTemConfig,
   doFetch: typeof fetch = fetch,
+  deliveryId?: string,
 ): Promise<{ emailId: string }> {
   const rendered = renderOidcMail(mail);
+  const resolvedDeliveryId =
+    deliveryId || (mail.template === "invite" ? mail.inviteId : randomUUID());
+  const additionalHeaders = toScalewayAdditionalHeaders({
+    realm: cfg.realm,
+    env: cfg.env,
+    event: mail.template,
+    deliveryId: resolvedDeliveryId,
+    to: rendered.toEmail,
+    replyTo: cfg.replyTo,
+    signingSecret: cfg.headerSigningSecret,
+  });
+
   const url = `https://api.scaleway.com/transactional-email/v1alpha1/regions/${encodeURIComponent(cfg.region)}/emails`;
   const res = await doFetch(url, {
     method: "POST",
@@ -117,6 +198,7 @@ export async function sendViaScalewayTem(
       to: [{ email: rendered.toEmail, ...(rendered.toName ? { name: rendered.toName } : {}) }],
       subject: rendered.subject,
       text: rendered.text,
+      additional_headers: additionalHeaders,
     }),
   });
 

@@ -91,6 +91,11 @@ substitutions:
   _AUTH_CLIENT_ID: ''
   _AUTH_CLIENT_SECRET_REF: ''
   _AUTH_HOOK_SECRET_REF: ''
+  _SCW_TEM_PROJECT_ID: ''
+  _MAIL_API_KEY_REF: ''
+  _MAIL_FROM_EMAIL: ''
+  _MAIL_REPLY_TO: ''
+  _MAIL_ENV: ''
   # CI gate escape hatch. Empty by default => the gate ALWAYS runs. A push
   # cannot set this (push triggers use only the terraform-managed subs), so
   # every push-triggered deploy is gated. The ONLY way to bypass is an explicit
@@ -495,6 +500,11 @@ steps:
         CLIENT_ID="${_AUTH_CLIENT_ID}"
         CLIENT_SECRET_REF="${_AUTH_CLIENT_SECRET_REF}"
         HOOK_SECRET_REF="${_AUTH_HOOK_SECRET_REF}"
+        SCW_TEM_PROJECT_ID="${_SCW_TEM_PROJECT_ID}"
+        MAIL_API_KEY_REF="${_MAIL_API_KEY_REF}"
+        MAIL_FROM_EMAIL="${_MAIL_FROM_EMAIL}"
+        MAIL_REPLY_TO="${_MAIL_REPLY_TO}"
+        MAIL_ENV="${_MAIL_ENV}"
         if [ -z "$${ISSUER}" ] && [ "${_PROJECT_ID}" = "aipla-dev-2026" ]; then
           ISSUER="https://aipla.auth-dev.sunholo.com"
           CLIENT_ID="aipla-web"
@@ -502,18 +512,29 @@ steps:
           # cross-project Secret Manager refs (sunholo-auth-dev = 942106426209).
           CLIENT_SECRET_REF="projects/942106426209/secrets/aipla-client:latest"
           HOOK_SECRET_REF="projects/942106426209/secrets/aipla-hook:latest"
+          SCW_TEM_PROJECT_ID="2422ee33-118d-440c-beb3-38f205d1fbd2"
+          MAIL_API_KEY_REF="MAIL_API_KEY:latest"
+          MAIL_FROM_EMAIL="aipla@mail.sunholo.com"
+          MAIL_REPLY_TO="support@sunholo.com"
+          MAIL_ENV="dev"
         fi
         if [ -z "$${ISSUER}" ]; then
           echo "OIDC not configured for ${_PROJECT_ID}; skipping."
           exit 0
+        fi
+        MAIN_ENV="AUTH_ISSUER=$${ISSUER},AUTH_CLIENT_ID=$${CLIENT_ID}"
+        MAIN_SECRETS="AUTH_CLIENT_SECRET=$${CLIENT_SECRET_REF},AUTH_HOOK_SECRET=$${HOOK_SECRET_REF}"
+        if [ -n "$${SCW_TEM_PROJECT_ID}" ] && [ -n "$${MAIL_API_KEY_REF}" ]; then
+          MAIN_ENV="$${MAIN_ENV},SCW_TEM_PROJECT_ID=$${SCW_TEM_PROJECT_ID},MAIL_FROM_EMAIL=$${MAIL_FROM_EMAIL:-aipla@mail.sunholo.com},MAIL_REPLY_TO=$${MAIL_REPLY_TO:-support@sunholo.com},MAIL_REALM=aipla,MAIL_ENV=$${MAIL_ENV:-dev}"
+          MAIN_SECRETS="$${MAIN_SECRETS},MAIL_API_KEY=$${MAIL_API_KEY_REF}"
         fi
         echo "Configuring OIDC coexistence for ${_PROJECT_ID} -> $${ISSUER} (client=$${CLIENT_ID})"
         gcloud run services update "${_SERVICE_NAME}" \
           --region="${_REGION}" \
           --project="${_PROJECT_ID}" \
           --container=main \
-          --update-env-vars="AUTH_ISSUER=$${ISSUER},AUTH_CLIENT_ID=$${CLIENT_ID}" \
-          --update-secrets="AUTH_CLIENT_SECRET=$${CLIENT_SECRET_REF},AUTH_HOOK_SECRET=$${HOOK_SECRET_REF}" \
+          --update-env-vars="$${MAIN_ENV}" \
+          --update-secrets="$${MAIN_SECRETS}" \
           --container=sidecar \
           --update-env-vars="OIDC_ISSUER=$${ISSUER},OIDC_AUDIENCE=$${CLIENT_ID}"
 

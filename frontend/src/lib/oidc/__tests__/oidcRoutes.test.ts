@@ -496,10 +496,10 @@ describe("OIDC BFF routes", () => {
     expect(body.user.isProgrammeAdmin).toBe(true);
   });
 
-  it("renders localized invite mail and sends via Scaleway TEM v1alpha1", async () => {
+  it("renders localized invite mail and sends via Scaleway TEM v1alpha1 with structured Sunholo headers", async () => {
     const mail = {
       template: "invite" as const,
-      inviteId: "inv-tem-1",
+      inviteId: "deliv-42",
       to: "teacher@ku.dk",
       name: "Anne",
       locale: "da",
@@ -511,17 +511,23 @@ describe("OIDC BFF routes", () => {
     expect(rendered.text).toContain("Hej Anne,");
     expect(rendered.text).toContain(mail.link);
 
-    const mockFetch = vi.fn(async () =>
-      new Response(JSON.stringify({ emails: [{ id: "tem-msg-1" }] }), { status: 200 }),
-    );
+    let sentBody: Record<string, unknown> | undefined;
+    const mockFetch = vi.fn(async (_url: string, init?: RequestInit) => {
+      sentBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      return new Response(JSON.stringify({ emails: [{ id: "tem-msg-1" }] }), { status: 200 });
+    });
     const result = await sendViaScalewayTem(
       mail,
       {
         apiKey: "scw-secret-key",
-        projectId: "scw-proj-1",
+        projectId: "2422ee33-118d-440c-beb3-38f205d1fbd2",
         region: "fr-par",
-        fromEmail: "noreply@mail.sunholo.com",
+        fromEmail: "aipla@mail.sunholo.com",
         fromName: "AIPLA",
+        replyTo: "support@sunholo.com",
+        realm: "aipla",
+        env: "dev",
+        headerSigningSecret: "test-header-secret",
       },
       mockFetch as unknown as typeof fetch,
     );
@@ -530,5 +536,16 @@ describe("OIDC BFF routes", () => {
       "https://api.scaleway.com/transactional-email/v1alpha1/regions/fr-par/emails",
       expect.objectContaining({ method: "POST" }),
     );
+    const headers = (sentBody?.additional_headers as Array<{ key: string; value: string }>) ?? [];
+    const headerMap = Object.fromEntries(headers.map((h) => [h.key, h.value]));
+    expect(headerMap["Reply-To"]).toBe("support@sunholo.com");
+    expect(headerMap["Auto-Submitted"]).toBe("auto-generated");
+    expect(headerMap["List-Id"]).toBe("<auth.aipla.sunholo.com>");
+    expect(headerMap["X-Entity-Ref-ID"]).toBe("<deliv-42>");
+    expect(headerMap["X-Sunholo-Realm"]).toBe("aipla");
+    expect(headerMap["X-Sunholo-Env"]).toBe("dev");
+    expect(headerMap["X-Sunholo-Event"]).toBe("invite");
+    expect(headerMap["X-Sunholo-Delivery-Id"]).toBe("deliv-42");
+    expect(headerMap["X-Sunholo-Sig"]).toMatch(/^[a-f0-9]{64}$/);
   });
 });
