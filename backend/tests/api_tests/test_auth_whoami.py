@@ -43,6 +43,11 @@ def test_whoami_valid_token_echoes_identity(client: TestClient) -> None:
         "email": "mark@aitanalabs.com",
         "domain": "aitanalabs.com",
         "groupTags": ["aitana-admin", "ops", "role:teacher"],
+        "authMode": "firebase",
+        "isTeacher": True,
+        "isResearcher": False,
+        "isProgrammeAdmin": False,
+        "accessTier": "visitor",
     }
 
 
@@ -56,4 +61,9 @@ def test_whoami_missing_group_tags_returns_empty_list(client: TestClient) -> Non
         "email": "other@example.com",
         "domain": "example.com",
         "groupTags": ["role:teacher"],
+        "authMode": "firebase",
+        "isTeacher": True,
+        "isResearcher": False,
+        "isProgrammeAdmin": False,
+        "accessTier": "visitor",
     }
