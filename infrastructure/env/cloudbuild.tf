@@ -98,17 +98,17 @@ locals {
     _MCP_WIDGET_DOMAIN = var.frontend_url
     # OIDC coexistence & Scaleway TEM (ID-5 / ID-6). Empty by default so envs
     # without a provisioned realm stay Firebase-only.
-    _OIDC_ENABLED            = var.oidc_enabled ? "true" : ""
-    _AUTH_ISSUER             = var.auth_issuer
-    _AUTH_CLIENT_ID          = var.auth_client_id
-    _AUTH_CLIENT_SECRET_REF  = var.auth_client_secret_ref
-    _AUTH_HOOK_SECRET_REF    = var.auth_hook_secret_ref
-    _APP_ORIGIN              = local.custom_domain_url != "" ? local.custom_domain_url : var.frontend_url
-    _SCW_TEM_PROJECT_ID      = var.scw_tem_project_id
-    _MAIL_API_KEY_REF        = var.mail_api_key_ref
-    _MAIL_FROM_EMAIL         = var.scw_tem_project_id != "" ? var.mail_from_email : ""
-    _MAIL_REPLY_TO           = var.scw_tem_project_id != "" ? var.mail_reply_to : ""
-    _MAIL_ENV                = var.scw_tem_project_id != "" ? var.env : ""
+    _OIDC_ENABLED           = var.oidc_enabled ? "true" : ""
+    _AUTH_ISSUER            = var.auth_issuer
+    _AUTH_CLIENT_ID         = var.auth_client_id
+    _AUTH_CLIENT_SECRET_REF = var.auth_client_secret_ref
+    _AUTH_HOOK_SECRET_REF   = var.auth_hook_secret_ref
+    _APP_ORIGIN             = local.custom_domain_url != "" ? local.custom_domain_url : var.frontend_url
+    _SCW_TEM_PROJECT_ID     = var.scw_tem_project_id
+    _MAIL_API_KEY_REF       = var.mail_api_key_ref
+    _MAIL_FROM_EMAIL        = var.scw_tem_project_id != "" ? var.mail_from_email : ""
+    _MAIL_REPLY_TO          = var.scw_tem_project_id != "" ? var.mail_reply_to : ""
+    _MAIL_ENV               = var.scw_tem_project_id != "" ? var.env : ""
     # NOTE: _TEACHER_MOCK is intentionally omitted (dev-only; test/prod render
     # the real sign-in). _FIREBASE_TAG uses the cloudbuild.yaml default ("dev").
   }, local.feature_flag_substitutions)
