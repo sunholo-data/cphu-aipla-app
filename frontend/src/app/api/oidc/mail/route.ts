@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getHookSecret } from "@/lib/oidc/config";
+import { getScalewayTemConfig, sendViaScalewayTem } from "@/lib/oidc/mailSender";
 import { verifyAndParseHook, type Mail } from "@/lib/oidc/realmClient";
 import { getOidcStore } from "@/lib/oidc/store";
 
@@ -42,9 +43,26 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     );
   }
 
-  // Dev mode (and pre-TEM): store delivered links in Firestore `oidc_dev_mail_outbox`
-  // so magic-link, password reset, and invite flows can be tested end-to-end.
-  // Test/prod transactional email (Scaleway TEM via MAIL_API_KEY) will plug in here.
+  const temConfig = getScalewayTemConfig();
+  if (temConfig) {
+    try {
+      const { emailId } = await sendViaScalewayTem(mail, temConfig);
+      return NextResponse.json(
+        { ok: true, id: emailId, mode: "scaleway-tem" },
+        { status: 200, headers: { "Cache-Control": "no-store" } },
+      );
+    } catch (err) {
+      console.error("oidc mail TEM delivery failed:", err instanceof Error ? err.message : "unknown");
+      return NextResponse.json(
+        { code: "MAIL_DELIVERY_FAILED" },
+        { status: 502, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+  }
+
+  // Dev fallback (no MAIL_API_KEY / SCW_TEM_PROJECT_ID configured): write to
+  // Firestore `oidc_dev_mail_outbox` so invite / magic-link / reset flows can
+  // be verified end-to-end before DNS/TEM is enabled.
   const id = await store.writeDevMailOutbox(mail);
   return NextResponse.json(
     { ok: true, id, mode: "dev-outbox" },

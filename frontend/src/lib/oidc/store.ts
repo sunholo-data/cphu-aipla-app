@@ -38,6 +38,7 @@ export interface OidcSessionRecord {
 }
 
 export interface OidcStore {
+  getIdentityLink(iss: string, sub: string): Promise<IdentityLinkRecord | null>;
   resolveOrCreateIdentityLink(input: {
     iss: string;
     sub: string;
@@ -45,6 +46,9 @@ export interface OidcStore {
     email?: string;
     name?: string;
     actorUid?: string;
+    isResearcher?: boolean;
+    isProgrammeAdmin?: boolean;
+    groupTags?: string[];
   }): Promise<IdentityLinkRecord>;
   createSession(input: Omit<OidcSessionRecord, "sid" | "createdAt">): Promise<OidcSessionRecord>;
   getSession(sid: string): Promise<OidcSessionRecord | null>;
@@ -109,6 +113,13 @@ function isAlreadyExistsError(err: unknown): boolean {
 
 function createFirestoreOidcStore(): OidcStore {
   return {
+    async getIdentityLink(iss, sub) {
+      const db = getFirestore();
+      const snap = await db.collection(IDENTITY_LINKS_COLLECTION).doc(identityLinkId(iss, sub)).get();
+      if (!snap.exists) return null;
+      return snap.data() as IdentityLinkRecord;
+    },
+
     async resolveOrCreateIdentityLink(input) {
       const db = getFirestore();
       const docId = identityLinkId(input.iss, input.sub);
@@ -120,6 +131,14 @@ function createFirestoreOidcStore(): OidcStore {
         const updates: Partial<IdentityLinkRecord> = {};
         if (input.email && input.email !== data.email) updates.email = input.email;
         if (input.name && input.name !== data.name) updates.name = input.name;
+        if (input.isResearcher === true && !data.isResearcher) updates.isResearcher = true;
+        if (input.isProgrammeAdmin === true && !data.isProgrammeAdmin) {
+          updates.isProgrammeAdmin = true;
+        }
+        if (input.groupTags && input.groupTags.length > 0) {
+          const merged = Array.from(new Set([...(data.groupTags ?? []), ...input.groupTags]));
+          if (merged.length !== (data.groupTags ?? []).length) updates.groupTags = merged;
+        }
         if (Object.keys(updates).length > 0) {
           await ref.set(updates, { merge: true });
         }
@@ -133,6 +152,9 @@ function createFirestoreOidcStore(): OidcStore {
         provider: input.provider ?? "auth-server",
         ...(input.email ? { email: input.email } : {}),
         ...(input.name ? { name: input.name } : {}),
+        ...(input.isResearcher === true ? { isResearcher: true } : {}),
+        ...(input.isProgrammeAdmin === true ? { isProgrammeAdmin: true } : {}),
+        ...(input.groupTags && input.groupTags.length > 0 ? { groupTags: input.groupTags } : {}),
         linkedAt: new Date().toISOString(),
       };
 
@@ -238,6 +260,11 @@ function createFirestoreOidcStore(): OidcStore {
         typeof input.payload.actorUid === "string" && input.payload.actorUid.trim()
           ? input.payload.actorUid.trim()
           : undefined;
+      const isResearcher = input.payload.isResearcher === true;
+      const isProgrammeAdmin = input.payload.isProgrammeAdmin === true;
+      const groupTags = Array.isArray(input.payload.groupTags)
+        ? input.payload.groupTags.filter((t): t is string => typeof t === "string" && t.length > 0)
+        : undefined;
 
       const link = await this.resolveOrCreateIdentityLink({
         iss: input.iss,
@@ -246,6 +273,9 @@ function createFirestoreOidcStore(): OidcStore {
         email: input.email,
         name: input.name,
         actorUid: requestedActorUid,
+        ...(isResearcher ? { isResearcher: true } : {}),
+        ...(isProgrammeAdmin ? { isProgrammeAdmin: true } : {}),
+        ...(groupTags && groupTags.length > 0 ? { groupTags } : {}),
       });
 
       // Optionally seed teacher_access if the invite payload specifies a pilot grant.

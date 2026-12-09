@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 
 import { getIsProgrammeAdmin, subscribeToAuthState } from "@/lib/firebase";
+import { fetchOidcSession, isOidcEnabled } from "@/lib/oidcClient";
 
 /**
- * Whether the current teacher carries the `programmeAdmin` custom claim
- * (PROGADMIN-1 — 1.1.76). Drives the write half of `/teacher/programme`:
- * a researcher sees the same surface with no buttons.
+ * Whether the current teacher carries the `programmeAdmin` role
+ * (Firebase custom claim OR OIDC `identity_links.isProgrammeAdmin`).
+ * Drives the write half of `/teacher/programme`: a researcher sees the same
+ * surface with no buttons.
  *
  * Re-resolves on auth-state changes so the claim is picked up after a token
  * refresh — the claim takes effect on the next refresh after it is minted, so
@@ -20,8 +22,18 @@ export function useIsProgrammeAdmin(): boolean {
   useEffect(() => {
     let cancelled = false;
     const resolve = () => {
-      void getIsProgrammeAdmin().then((value) => {
-        if (!cancelled) setIsProgrammeAdmin(value);
+      void getIsProgrammeAdmin().then(async (value) => {
+        if (cancelled) return;
+        if (value) {
+          setIsProgrammeAdmin(true);
+          return;
+        }
+        if (isOidcEnabled()) {
+          const oidc = await fetchOidcSession();
+          if (!cancelled) setIsProgrammeAdmin(oidc?.isProgrammeAdmin === true);
+          return;
+        }
+        setIsProgrammeAdmin(false);
       });
     };
     resolve();

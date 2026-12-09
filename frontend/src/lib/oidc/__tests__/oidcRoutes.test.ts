@@ -16,6 +16,7 @@ import {
   unsealCookieValue,
 } from "@/lib/oidc/config";
 import { RealmClientError, type RealmClient } from "@/lib/oidc/realmClient";
+import { renderOidcMail, sendViaScalewayTem } from "@/lib/oidc/mailSender";
 import { selectBackendBearerToken } from "@/lib/oidc/session";
 import {
   defaultActorUid,
@@ -51,6 +52,9 @@ function createInMemoryOidcStore(): OidcStore & {
     replays,
     outbox,
     invites,
+    async getIdentityLink(iss, sub) {
+      return links.get(identityLinkId(iss, sub)) ?? null;
+    },
     async resolveOrCreateIdentityLink(input) {
       const id = identityLinkId(input.iss, input.sub);
       const existing = links.get(id);
@@ -62,6 +66,9 @@ function createInMemoryOidcStore(): OidcStore & {
         provider: input.provider ?? "auth-server",
         email: input.email,
         name: input.name,
+        ...(input.isResearcher === true ? { isResearcher: true } : {}),
+        ...(input.isProgrammeAdmin === true ? { isProgrammeAdmin: true } : {}),
+        ...(input.groupTags ? { groupTags: input.groupTags } : {}),
         linkedAt: new Date().toISOString(),
       };
       links.set(id, rec);
@@ -112,6 +119,8 @@ function createInMemoryOidcStore(): OidcStore & {
         email: input.email,
         name: input.name,
         actorUid: typeof input.payload.actorUid === "string" ? input.payload.actorUid : undefined,
+        isResearcher: input.payload.isResearcher === true,
+        isProgrammeAdmin: input.payload.isProgrammeAdmin === true,
       });
       invites.set(input.inviteId, { actorUid: link.actorUid });
       return { actorUid: link.actorUid, alreadyProcessed: false };
@@ -441,5 +450,85 @@ describe("OIDC BFF routes", () => {
       createdAt: Date.now(),
     };
     expect(selectBackendBearerToken(session)).toBe("hdr.payload.sig");
+  });
+
+  it("POST /api/oidc/invite preserves researcher & programmeAdmin roles onto identity_links and session", async () => {
+    const payload = JSON.stringify({
+      event: "invite-accepted",
+      inviteId: "inv-roles-1",
+      userId: "user-sub-roles",
+      email: "researcher@ku.dk",
+      name: "Dr. Researcher",
+      payload: {
+        actorUid: "fb-researcher-1",
+        isResearcher: true,
+        isProgrammeAdmin: true,
+      },
+      profile: {},
+      acceptedAt: new Date().toISOString(),
+    });
+    const headers = signHook(TEST_HOOK_SECRET, payload);
+    const res = await invitePost(
+      new NextRequest(`${TEST_ORIGIN}/api/oidc/invite`, { method: "POST", headers, body: payload }),
+    );
+    expect(res.status).toBe(200);
+
+    const created = await store.createSession({
+      sub: "user-sub-roles",
+      iss: TEST_ISSUER,
+      actorUid: "fb-researcher-1",
+      email: "researcher@ku.dk",
+      name: "Dr. Researcher",
+      accessToken: "tok",
+      accessTokenExpiresAt: Date.now() + 300_000,
+      refreshedAt: Date.now(),
+    });
+    const sessionRes = await sessionGet(
+      new NextRequest(`${TEST_ORIGIN}/api/oidc/session`, {
+        headers: { cookie: `${SESSION_COOKIE_NAME}=${created.sid}` },
+      }),
+    );
+    expect(sessionRes.status).toBe(200);
+    const body = (await sessionRes.json()) as {
+      user: { isResearcher: boolean; isProgrammeAdmin: boolean };
+    };
+    expect(body.user.isResearcher).toBe(true);
+    expect(body.user.isProgrammeAdmin).toBe(true);
+  });
+
+  it("renders localized invite mail and sends via Scaleway TEM v1alpha1", async () => {
+    const mail = {
+      template: "invite" as const,
+      inviteId: "inv-tem-1",
+      to: "teacher@ku.dk",
+      name: "Anne",
+      locale: "da",
+      link: `${TEST_ISSUER}/invite#token=xyz`,
+      expiresAt: "2026-12-10T12:00:00Z",
+    };
+    const rendered = renderOidcMail(mail);
+    expect(rendered.subject).toBe("Du er inviteret til AIPLA");
+    expect(rendered.text).toContain("Hej Anne,");
+    expect(rendered.text).toContain(mail.link);
+
+    const mockFetch = vi.fn(async () =>
+      new Response(JSON.stringify({ emails: [{ id: "tem-msg-1" }] }), { status: 200 }),
+    );
+    const result = await sendViaScalewayTem(
+      mail,
+      {
+        apiKey: "scw-secret-key",
+        projectId: "scw-proj-1",
+        region: "fr-par",
+        fromEmail: "noreply@mail.sunholo.com",
+        fromName: "AIPLA",
+      },
+      mockFetch as unknown as typeof fetch,
+    );
+    expect(result.emailId).toBe("tem-msg-1");
+    expect(mockFetch).toHaveBeenCalledWith(
+      "https://api.scaleway.com/transactional-email/v1alpha1/regions/fr-par/emails",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 });

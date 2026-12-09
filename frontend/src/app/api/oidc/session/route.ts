@@ -31,17 +31,20 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 
   const { session } = resolved;
+  const link = await getOidcStore().getIdentityLink(session.iss, session.sub).catch(() => null);
   return NextResponse.json(
     {
       authenticated: true,
       user: {
         uid: session.actorUid,
-        email: session.email || null,
-        displayName: session.name || null,
+        email: session.email || link?.email || null,
+        displayName: session.name || link?.name || null,
         photoURL: null,
         provider: "oidc",
         iss: session.iss,
         sub: session.sub,
+        isResearcher: link?.isResearcher === true,
+        isProgrammeAdmin: link?.isProgrammeAdmin === true,
       },
     },
     { status: 200, headers: { "Cache-Control": "no-store" } },

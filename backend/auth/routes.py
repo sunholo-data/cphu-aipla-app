@@ -21,4 +21,9 @@ def whoami(user: User = Depends(get_current_user)) -> dict:  # noqa: B008
         "email": user.email,
         "domain": user.domain,
         "groupTags": sorted(user.group_tags),
+        "authMode": user.auth_mode,
+        "isTeacher": user.is_teacher,
+        "isResearcher": user.is_researcher,
+        "isProgrammeAdmin": user.is_programme_admin,
+        "accessTier": user.access_tier,
     }

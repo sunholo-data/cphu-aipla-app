@@ -73,8 +73,9 @@ Add to the `gcloud run deploy aipla-v01-frontend` step in `cloudbuild.yaml`:
   - `AUTH_HOOK_SECRET=projects/sunholo-auth-dev/secrets/aipla-hook:latest`
 
 ### Test & Prod (`aipla-test-2026`, `aipla-prod-2026` — Terraform in `infrastructure/env/`)
-- Provision dedicated realms (`aipla-test` on `sunholo-auth-dev` or `sunholo-auth-prod`, and `aipla` on `sunholo-auth-prod` with `https://aipla-test.ku.dk` / `https://aipla.ku.dk` callbacks).
+- **Dev** uses `auth-dev.sunholo.com` (`sunholo-auth-dev`), whereas **test and prod** both use **`auth.sunholo.com`** (`sunholo-auth-prod`) with dedicated realms (`aipla-test.auth.sunholo.com` with `https://aipla-test.ku.dk` callbacks, and `aipla.auth.sunholo.com` with `https://aipla.ku.dk` callbacks).
 - Lock the final prod issuer hostname (`aipla.auth.sunholo.com` vs. `auth.aipla.ku.dk`) **before** registering WAYF, KU Entra, or STIL Unilogin (movability rule P1).
+- Use `scripts/oidc-migrate-teacher.py --env <dev|test|prod> invite <email> --name "<Name>"` to invite existing Firebase teachers while automatically preserving their `actorUid`, classes, `isResearcher`, `isProgrammeAdmin`, and `teacher_access` tier via `identity_links`.
 
 ---
 

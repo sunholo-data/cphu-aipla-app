@@ -10,6 +10,8 @@ export interface OidcSessionUser {
   provider: "oidc";
   iss?: string;
   sub?: string;
+  isResearcher?: boolean;
+  isProgrammeAdmin?: boolean;
 }
 
 export function isOidcEnabled(): boolean {
