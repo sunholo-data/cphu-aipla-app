@@ -181,3 +181,24 @@ def test_bootstrap_reconcile_skips_firebase_claim_write_for_oidc_user() -> None:
     assert changed is False
     mock_stamp.assert_called_once_with("teacher@example.test", "oidc_abc123")
     mock_fb_get.assert_not_called()
+
+
+async def test_firebase_only_dependency_also_accepts_oidc_teacher_tokens(rsa_keypair) -> None:
+    """Teacher/researcher routes importing `auth.firebase_auth.get_current_user` directly
+    (e.g. /api/tutors, /api/teacher/prefs) must accept OIDC teacher tokens in coexistence mode."""
+    from auth.firebase_auth import get_current_user as fb_get_current_user
+
+    private_key, public_key = rsa_keypair
+    token = _sign_oidc_jwt(private_key)
+    fake_jwks = SimpleNamespace(get_signing_key_from_jwt=lambda _t: SimpleNamespace(key=public_key))
+
+    with (
+        patch("auth.oidc_auth._get_jwks_client", return_value=fake_jwks),
+        patch("auth.oidc_auth.get_document", return_value=None),
+        patch("db.teacher_access.resolve_tier", return_value="visitor"),
+    ):
+        user = await fb_get_current_user(_make_request({"Authorization": f"Bearer {token}"}))
+
+    assert user.auth_mode == "oidc"
+    assert user.is_teacher is True
+    assert user.email == "teacher@example.test"
