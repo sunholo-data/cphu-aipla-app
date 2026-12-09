@@ -525,7 +525,13 @@ async def patch_activity(
     """
     _assert_teacher(user)
     existing = _load_for_modify(activity_id, user)
-    _assert_known_artefact(body.artefact_id, user)
+    # Check the sim only when the save CHANGES it. Keeping the one the activity
+    # already has is not attaching it: a copy of a colleague's activity carries
+    # their class-level sim (adopt/duplicate copy it as-is), and checking it here
+    # refused every save of that copy with a 403, so it could never leave draft
+    # and never be assigned (2026-12-08, a teacher's copy of a decay activity).
+    if body.artefact_id != existing.artefact_id:
+        _assert_known_artefact(body.artefact_id, user)
     preserved_visibility: Visibility = "private" if existing.visibility == "draft" else existing.visibility
     updated = _activity_from_body(body, owner_uid=existing.owner_uid, activity_id=activity_id).model_copy(
         update={

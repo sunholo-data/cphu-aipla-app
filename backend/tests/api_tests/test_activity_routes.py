@@ -542,6 +542,73 @@ class TestEditVisibilityLifecycle:
         assert r.json()["visibility"] == "private"
 
 
+@pytest.fixture
+def class_sim_of_other():
+    """A sim OTHER published to their own classes only (not the shared library)."""
+    from pathlib import Path
+
+    import yaml
+
+    from db import teacher_sims
+
+    yml = (Path(__file__).resolve().parents[2] / "artefacts/otto-engine.yaml").read_text()
+    meta = yaml.safe_load(yml.replace("otto-engine", "decay-mine"))
+    teacher_sims.publish(
+        sim_id="decay-mine",
+        owner_uid=OTHER,
+        approved_by=f"{OTHER}@example.test",
+        meta=meta,
+        html="<html></html>",
+        yaml_text=yml,
+        draft_id="sess-1",
+        draft_version=1,
+        gates={},
+    )
+    yield "decay-mine"
+    teacher_sims.invalidate()
+
+
+class TestCopyCarryingAColleaguesClassSim:
+    """2026-12-08: a teacher adopted a colleague's published activity whose sim
+    was the colleague's class-level sim. Every save of the copy 403'd on the sim
+    check, so the copy stayed a draft and could never be assigned. Keeping the
+    sim the activity already has is not attaching it; changing to it still is."""
+
+    def _adopted_copy(self, sim: str) -> str:
+        pub = (
+            _client(OTHER)
+            .post(
+                "/api/activities",
+                json={"skillId": "c", "title": "Henfald", "artefactId": sim, "visibility": "published"},
+            )
+            .json()["activityId"]
+        )
+        return _client().post(f"/api/activities/{pub}/adopt").json()["activityId"]
+
+    def test_saving_the_copy_keeps_the_sim_and_makes_it_assignable(self, class_sim_of_other):
+        from artefacts.loader import can_attach
+
+        assert not can_attach(class_sim_of_other, TEACHER)  # the precondition the bug needs
+        _make_class("c1")
+        aid = self._adopted_copy(class_sim_of_other)
+        r = _client().patch(
+            f"/api/activities/{aid}", json={"skillId": "c", "title": "Henfald", "artefactId": class_sim_of_other}
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["visibility"] == "private" and r.json()["artefactId"] == class_sim_of_other
+        ok = _client().patch("/api/classes/c1/activities", json={"add": [aid]})
+        assert ok.status_code == 200 and aid in ok.json()["activityIds"]
+
+    def test_attaching_a_colleagues_class_sim_is_still_refused(self, class_sim_of_other):
+        aid = _client().post("/api/activities", json={"skillId": "c", "title": "Mine"}).json()["activityId"]
+        r = _client().patch(
+            f"/api/activities/{aid}", json={"skillId": "c", "title": "Mine", "artefactId": class_sim_of_other}
+        )
+        assert r.status_code == 403
+        created = _client().post("/api/activities", json={"skillId": "c", "artefactId": class_sim_of_other})
+        assert created.status_code == 403
+
+
 class TestResearcherActsForTeacher:
     """1.1.123 M2/M3 (RSCH-EDIT-1) — *"make the first activity for them"*.
 

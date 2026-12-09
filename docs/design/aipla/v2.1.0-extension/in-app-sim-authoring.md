@@ -304,6 +304,15 @@ the frame itself). An activity *adopted* from another teacher keeps its
 `artefactId` without re-validation, so a class-level sim can travel that way;
 withdrawing the sim still removes it everywhere.
 
+*2026-12-08 (bug, fixed):* that copy could not then be **saved**. The activity
+PATCH re-ran `can_attach` on every save, refused the colleague's class sim
+(403), and the copy stayed a draft that can never be assigned. The editor showed
+only "Kunne ikke gemme". Found when a teacher adopted a published decay
+activity. The PATCH now checks the sim only when the save changes it: keeping
+the sim the copy already carries is not attaching it, and choosing another
+teacher's class sim is still refused (`TestCopyCarryingAColleaguesClassSim` in
+`test_activity_routes.py`).
+
 ## Libraries for the model (2026-10-14)
 
 M asked which vendored libraries would make the model's job easier. Three were
