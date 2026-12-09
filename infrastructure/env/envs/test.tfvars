@@ -63,3 +63,15 @@ enable_chat_logs_backup = true
 # 2026-10-13: the private sim-verify service (Sim workshop). The run.app hash is
 # this project's (same as frontend_url), so the URL is known before its first deploy.
 sim_verify_url = "https://aipla-v01-sim-verify-y2bmxayxca-lz.a.run.app"
+
+# 2026-12-09: OIDC coexistence (ID-5 / ID-6) wired to sunholo-auth (453693674544)
+# aipla-test realm + Scaleway TEM transactional email.
+oidc_enabled           = true
+auth_issuer            = "https://aipla-test.auth.sunholo.com"
+auth_client_id         = "aipla-web"
+auth_client_secret_ref = "projects/453693674544/secrets/aipla-test-client-aipla-web:latest"
+auth_hook_secret_ref   = "projects/453693674544/secrets/aipla-test-hook:latest"
+scw_tem_project_id     = "2422ee33-118d-440c-beb3-38f205d1fbd2"
+mail_api_key_ref       = "MAIL_API_KEY:latest"
+mail_from_email        = "aipla@mail.sunholo.com"
+mail_reply_to          = "mark.edmondson@ind.ku.dk"

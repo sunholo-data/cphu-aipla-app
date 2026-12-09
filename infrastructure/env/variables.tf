@@ -194,3 +194,59 @@ variable "spend_alert_emails" {
   description = "Email addresses notified on budget thresholds. Empty means IAM billing admins only."
   default     = []
 }
+
+# --- OIDC coexistence & Scaleway TEM (ID-5 / ID-6) ---------------------------
+
+variable "oidc_enabled" {
+  type        = bool
+  description = "Enable auth-server OIDC coexistence alongside Firebase Auth (bakes NEXT_PUBLIC_OIDC_ENABLED=true)."
+  default     = false
+}
+
+variable "auth_issuer" {
+  type        = string
+  description = "Canonical OIDC issuer URL (e.g. https://aipla-test.auth.sunholo.com)."
+  default     = ""
+}
+
+variable "auth_client_id" {
+  type        = string
+  description = "OIDC client ID registered in auth-server (e.g. aipla-web)."
+  default     = ""
+}
+
+variable "auth_client_secret_ref" {
+  type        = string
+  description = "Secret Manager ref for AUTH_CLIENT_SECRET using numeric project number (e.g. projects/453693674544/secrets/aipla-test-client-aipla-web:latest)."
+  default     = ""
+}
+
+variable "auth_hook_secret_ref" {
+  type        = string
+  description = "Secret Manager ref for AUTH_HOOK_SECRET using numeric project number (e.g. projects/453693674544/secrets/aipla-test-hook:latest)."
+  default     = ""
+}
+
+variable "scw_tem_project_id" {
+  type        = string
+  description = "Scaleway Transactional Email project ID for /api/oidc/mail delivery."
+  default     = ""
+}
+
+variable "mail_api_key_ref" {
+  type        = string
+  description = "Secret Manager ref for MAIL_API_KEY (e.g. MAIL_API_KEY:latest)."
+  default     = ""
+}
+
+variable "mail_from_email" {
+  type        = string
+  description = "Sender address on the verified Scaleway TEM domain."
+  default     = "aipla@mail.sunholo.com"
+}
+
+variable "mail_reply_to" {
+  type        = string
+  description = "Reply-To header for outbound OIDC transactional emails."
+  default     = "mark.edmondson@ind.ku.dk"
+}

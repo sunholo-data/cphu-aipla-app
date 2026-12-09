@@ -41,17 +41,17 @@ ENV_DEFAULTS: dict[str, dict[str, str]] = {
     },
     "test": {
         "aipla_project": "aipla-test-2026",
-        "auth_project": "sunholo-auth-prod",
+        "auth_project": "sunholo-auth",
         "issuer": "https://aipla-test.auth.sunholo.com",
         "client_id": "aipla-web",
-        "client_secret_name": "aipla-test-client",
+        "client_secret_name": "aipla-test-client-aipla-web",
     },
     "prod": {
         "aipla_project": "aipla-prod-2026",
-        "auth_project": "sunholo-auth-prod",
+        "auth_project": "sunholo-auth",
         "issuer": "https://aipla.auth.sunholo.com",
         "client_id": "aipla-web",
-        "client_secret_name": "aipla-client",
+        "client_secret_name": "aipla-client-aipla-web",
     },
 }
 

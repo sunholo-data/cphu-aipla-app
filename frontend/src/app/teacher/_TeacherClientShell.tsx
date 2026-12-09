@@ -152,8 +152,8 @@ export function TeacherClientShell({ children }: { children: ReactNode }) {
               isProgrammeAdmin={isProgrammeAdmin}
               onSignOut={() => {
                 if (authProvider === "oidc") {
-                  void signOutOidc().then(() => {
-                    window.location.assign("/teacher/sign-in");
+                  void signOutOidc(true).then(({ endSessionUrl }) => {
+                    window.location.assign(endSessionUrl || "/teacher/sign-in");
                   });
                 } else {
                   void signOut();

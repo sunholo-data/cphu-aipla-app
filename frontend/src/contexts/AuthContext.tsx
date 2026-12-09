@@ -179,8 +179,12 @@ function FirebaseAuthProvider({ children }: { children: ReactNode }) {
 
   async function handleSignOut(): Promise<void> {
     if (oidcUser) {
-      await signOutOidc();
+      const { endSessionUrl } = await signOutOidc(true);
       setOidcUser(null);
+      if (endSessionUrl && typeof window !== "undefined") {
+        window.location.assign(endSessionUrl);
+        return;
+      }
     }
     await fbSignOut();
   }

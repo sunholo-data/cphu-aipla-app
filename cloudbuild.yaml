@@ -91,6 +91,7 @@ substitutions:
   _AUTH_CLIENT_ID: ''
   _AUTH_CLIENT_SECRET_REF: ''
   _AUTH_HOOK_SECRET_REF: ''
+  _APP_ORIGIN: ''
   _SCW_TEM_PROJECT_ID: ''
   _MAIL_API_KEY_REF: ''
   _MAIL_FROM_EMAIL: ''
@@ -523,6 +524,9 @@ steps:
           exit 0
         fi
         MAIN_ENV="AUTH_ISSUER=$${ISSUER},AUTH_CLIENT_ID=$${CLIENT_ID}"
+        if [ -n "${_APP_ORIGIN}" ]; then
+          MAIN_ENV="$${MAIN_ENV},APP_ORIGIN=${_APP_ORIGIN}"
+        fi
         MAIN_SECRETS="AUTH_CLIENT_SECRET=$${CLIENT_SECRET_REF},AUTH_HOOK_SECRET=$${HOOK_SECRET_REF}"
         if [ -n "$${SCW_TEM_PROJECT_ID}" ] && [ -n "$${MAIL_API_KEY_REF}" ]; then
           MAIN_ENV="$${MAIN_ENV},SCW_TEM_PROJECT_ID=$${SCW_TEM_PROJECT_ID},MAIL_FROM_EMAIL=$${MAIL_FROM_EMAIL:-aipla@mail.sunholo.com},MAIL_REPLY_TO=$${MAIL_REPLY_TO:-mark.edmondson@ind.ku.dk},MAIL_REALM=aipla,MAIL_ENV=$${MAIL_ENV:-dev}"
