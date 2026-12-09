@@ -66,13 +66,29 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       expectedNonce: flow.nonce,
     });
 
+    // Better Auth's oauth-provider serves `email` and `name` from the OIDC
+    // userinfo endpoint rather than embedding them in the ID token by default.
+    let email = typeof grant.claims.email === "string" ? grant.claims.email : undefined;
+    let name = typeof grant.claims.name === "string" ? grant.claims.name : undefined;
+    if ((!email || !name) && typeof client.fetchUserInfo === "function") {
+      try {
+        const userInfo = await client.fetchUserInfo(grant.accessToken);
+        if (userInfo && (!userInfo.sub || userInfo.sub === grant.claims.sub)) {
+          if (!email && typeof userInfo.email === "string") email = userInfo.email;
+          if (!name && typeof userInfo.name === "string") name = userInfo.name;
+        }
+      } catch {
+        // Non-fatal: `(iss, sub)` is still the authoritative identity key.
+      }
+    }
+
     const store = getOidcStore();
     const link = await store.resolveOrCreateIdentityLink({
       iss: grant.claims.iss,
       sub: grant.claims.sub,
       provider: "auth-server",
-      email: typeof grant.claims.email === "string" ? grant.claims.email : undefined,
-      name: typeof grant.claims.name === "string" ? grant.claims.name : undefined,
+      email,
+      name,
     });
 
     const now = Date.now();
@@ -80,8 +96,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       sub: grant.claims.sub,
       iss: grant.claims.iss,
       actorUid: link.actorUid,
-      email: typeof grant.claims.email === "string" ? grant.claims.email : link.email ?? "",
-      name: typeof grant.claims.name === "string" ? grant.claims.name : link.name ?? "",
+      email: email ?? link.email ?? "",
+      name: name ?? link.name ?? "",
       ...(typeof grant.claims.sid === "string" ? { oidcSid: grant.claims.sid } : {}),
       accessToken: grant.accessToken,
       ...(grant.refreshToken ? { refreshToken: grant.refreshToken } : {}),

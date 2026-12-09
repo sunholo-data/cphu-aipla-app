@@ -550,6 +550,24 @@ export function createRealmClient(options: RealmClientOptions) {
     return url.href;
   }
 
+  async function fetchUserInfo(
+    accessToken: string,
+  ): Promise<{ sub?: string; email?: string; email_verified?: boolean; name?: string } | null> {
+    const { userinfo_endpoint } = await discover();
+    if (!userinfo_endpoint) return null;
+    const res = await doFetch(userinfo_endpoint, {
+      method: "GET",
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return null;
+    return (await res.json().catch(() => null)) as {
+      sub?: string;
+      email?: string;
+      email_verified?: boolean;
+      name?: string;
+    } | null;
+  }
+
   async function getAdminToken(scope: AdminScope): Promise<string> {
     const cached = adminTokenCache.get(scope);
     if (cached && cached.expiresAt > Date.now() + 30_000) return cached.token;
@@ -658,6 +676,7 @@ export function createRealmClient(options: RealmClientOptions) {
     refreshTokens,
     verifyBackchannelLogout,
     buildEndSessionUrl,
+    fetchUserInfo,
     admin,
   };
 }

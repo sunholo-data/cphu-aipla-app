@@ -134,6 +134,7 @@ describe("OIDC BFF routes", () => {
     refreshTokens: ReturnType<typeof vi.fn>;
     verifyBackchannelLogout: ReturnType<typeof vi.fn>;
     buildEndSessionUrl: ReturnType<typeof vi.fn>;
+    fetchUserInfo: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -188,6 +189,11 @@ describe("OIDC BFF routes", () => {
         sub: "user-sub-1",
       })),
       buildEndSessionUrl: vi.fn(async () => `${TEST_ISSUER}/api/auth/oauth2/end-session`),
+      fetchUserInfo: vi.fn(async () => ({
+        sub: "user-sub-1",
+        email: "teacher@example.test",
+        name: "Test Teacher",
+      })),
     };
     setRealmClientForTesting(mockClient as unknown as RealmClient);
   });
@@ -238,6 +244,38 @@ describe("OIDC BFF routes", () => {
     expect(res.cookies.get(SESSION_COOKIE_NAME)?.value).toBe("sid-1");
     expect(store.sessions.size).toBe(1);
     expect(store.links.size).toBe(1);
+  });
+
+  it("GET /api/oidc/callback falls back to userinfo when ID token omits email/name", async () => {
+    mockClient.exchangeCode.mockResolvedValueOnce({
+      accessToken: "opaque-access-token",
+      refreshToken: "refresh-1",
+      idToken: "hdr.eyJpc3MiOiJodHRwczovL2FpcGxhLmF1dGgtZGV2LnN1bmhvbG8uY29tIn0.sig",
+      expiresIn: 300,
+      tokenType: "Bearer",
+      claims: {
+        iss: TEST_ISSUER,
+        sub: "user-sub-1",
+        aud: TEST_CLIENT_ID,
+        exp: Math.floor(Date.now() / 1000) + 300,
+        iat: Math.floor(Date.now() / 1000),
+      },
+    });
+    const sealedFlow = sealCookieValue(
+      { codeVerifier: "verifier-1", state: "st-1", nonce: "nonce-1", next: "/teacher/classes" },
+      TEST_CLIENT_SECRET,
+    );
+    const req = new NextRequest(
+      `${TEST_ORIGIN}/api/oidc/callback?code=auth-code-1&state=st-1`,
+      { headers: { cookie: `${FLOW_COOKIE_NAME}=${sealedFlow}` } },
+    );
+    const res = await callbackGet(req);
+    expect(res.status).toBe(303);
+    expect(mockClient.fetchUserInfo).toHaveBeenCalledWith("opaque-access-token");
+    expect(store.links.get(identityLinkId(TEST_ISSUER, "user-sub-1"))?.email).toBe(
+      "teacher@example.test",
+    );
+    expect(store.sessions.get("sid-1")?.email).toBe("teacher@example.test");
   });
 
   it("GET /api/oidc/callback rejects state mismatch without exchanging code", async () => {
