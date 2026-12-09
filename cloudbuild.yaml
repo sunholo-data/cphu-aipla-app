@@ -515,7 +515,7 @@ steps:
           SCW_TEM_PROJECT_ID="2422ee33-118d-440c-beb3-38f205d1fbd2"
           MAIL_API_KEY_REF="MAIL_API_KEY:latest"
           MAIL_FROM_EMAIL="aipla@mail.sunholo.com"
-          MAIL_REPLY_TO="support@sunholo.com"
+          MAIL_REPLY_TO="mark.edmondson@ind.ku.dk"
           MAIL_ENV="dev"
         fi
         if [ -z "$${ISSUER}" ]; then
@@ -525,7 +525,7 @@ steps:
         MAIN_ENV="AUTH_ISSUER=$${ISSUER},AUTH_CLIENT_ID=$${CLIENT_ID}"
         MAIN_SECRETS="AUTH_CLIENT_SECRET=$${CLIENT_SECRET_REF},AUTH_HOOK_SECRET=$${HOOK_SECRET_REF}"
         if [ -n "$${SCW_TEM_PROJECT_ID}" ] && [ -n "$${MAIL_API_KEY_REF}" ]; then
-          MAIN_ENV="$${MAIN_ENV},SCW_TEM_PROJECT_ID=$${SCW_TEM_PROJECT_ID},MAIL_FROM_EMAIL=$${MAIL_FROM_EMAIL:-aipla@mail.sunholo.com},MAIL_REPLY_TO=$${MAIL_REPLY_TO:-support@sunholo.com},MAIL_REALM=aipla,MAIL_ENV=$${MAIL_ENV:-dev}"
+          MAIN_ENV="$${MAIN_ENV},SCW_TEM_PROJECT_ID=$${SCW_TEM_PROJECT_ID},MAIL_FROM_EMAIL=$${MAIL_FROM_EMAIL:-aipla@mail.sunholo.com},MAIL_REPLY_TO=$${MAIL_REPLY_TO:-mark.edmondson@ind.ku.dk},MAIL_REALM=aipla,MAIL_ENV=$${MAIL_ENV:-dev}"
           MAIN_SECRETS="$${MAIN_SECRETS},MAIL_API_KEY=$${MAIL_API_KEY_REF}"
         fi
         echo "Configuring OIDC coexistence for ${_PROJECT_ID} -> $${ISSUER} (client=$${CLIENT_ID})"

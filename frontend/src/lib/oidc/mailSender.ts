@@ -83,7 +83,7 @@ export function getScalewayTemConfig(): ScalewayTemConfig | null {
     region: process.env.SCW_TEM_REGION?.trim() || "fr-par",
     fromEmail: process.env.MAIL_FROM_EMAIL?.trim() || "aipla@mail.sunholo.com",
     fromName: process.env.MAIL_FROM_NAME?.trim() || "AIPLA",
-    replyTo: process.env.MAIL_REPLY_TO?.trim() || "support@sunholo.com",
+    replyTo: process.env.MAIL_REPLY_TO?.trim() || "mark.edmondson@ind.ku.dk",
     realm: process.env.MAIL_REALM?.trim() || "aipla",
     env: process.env.MAIL_ENV?.trim() || "dev",
     headerSigningSecret: process.env.MAIL_HEADER_SIGNING_SECRET?.trim() || undefined,

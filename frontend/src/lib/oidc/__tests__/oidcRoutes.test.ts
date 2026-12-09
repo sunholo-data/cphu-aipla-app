@@ -524,7 +524,7 @@ describe("OIDC BFF routes", () => {
         region: "fr-par",
         fromEmail: "aipla@mail.sunholo.com",
         fromName: "AIPLA",
-        replyTo: "support@sunholo.com",
+        replyTo: "mark.edmondson@ind.ku.dk",
         realm: "aipla",
         env: "dev",
         headerSigningSecret: "test-header-secret",
@@ -538,7 +538,7 @@ describe("OIDC BFF routes", () => {
     );
     const headers = (sentBody?.additional_headers as Array<{ key: string; value: string }>) ?? [];
     const headerMap = Object.fromEntries(headers.map((h) => [h.key, h.value]));
-    expect(headerMap["Reply-To"]).toBe("support@sunholo.com");
+    expect(headerMap["Reply-To"]).toBe("mark.edmondson@ind.ku.dk");
     expect(headerMap["Auto-Submitted"]).toBe("auto-generated");
     expect(headerMap["List-Id"]).toBe("<auth.aipla.sunholo.com>");
     expect(headerMap["X-Entity-Ref-ID"]).toBe("<deliv-42>");
