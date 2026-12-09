@@ -498,8 +498,10 @@ steps:
         if [ -z "$${ISSUER}" ] && [ "${_PROJECT_ID}" = "aipla-dev-2026" ]; then
           ISSUER="https://aipla.auth-dev.sunholo.com"
           CLIENT_ID="aipla-web"
-          CLIENT_SECRET_REF="projects/sunholo-auth-dev/secrets/aipla-client:latest"
-          HOOK_SECRET_REF="projects/sunholo-auth-dev/secrets/aipla-hook:latest"
+          # Cloud Run requires the numeric project number (not project ID) for
+          # cross-project Secret Manager refs (sunholo-auth-dev = 942106426209).
+          CLIENT_SECRET_REF="projects/942106426209/secrets/aipla-client:latest"
+          HOOK_SECRET_REF="projects/942106426209/secrets/aipla-hook:latest"
         fi
         if [ -z "$${ISSUER}" ]; then
           echo "OIDC not configured for ${_PROJECT_ID}; skipping."
