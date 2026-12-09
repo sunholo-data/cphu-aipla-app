@@ -20,6 +20,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { getTeacherIdToken, subscribeToAuthState, subscribeToIdToken, type User } from "@/lib/firebase";
 import { isLocalMode, LOCAL_MODE_WORKSHOP_USER } from "@/lib/localMode";
+import { fetchOidcSession, isOidcEnabled, oidcProfileToUser } from "@/lib/oidcClient";
 
 /**
  * AG-UI-native provider. Exposes one `HttpAgent` per `skillId`, targeting the
@@ -86,10 +87,37 @@ export function AGUIProvider({
       setTeacherLoading(false);
       return undefined;
     }
-    return subscribeToAuthState((u) => {
-      setTeacherUser(u);
-      setTeacherLoading(false);
+    let cancelled = false;
+    let fbResolved = false;
+    let oidcResolved = !isOidcEnabled();
+    let fbUser: User | null = null;
+    let oidcUser: User | null = null;
+
+    const reconcile = () => {
+      if (cancelled) return;
+      const merged = oidcUser ?? fbUser;
+      setTeacherUser(merged);
+      setTeacherLoading(!merged && (!fbResolved || !oidcResolved));
+    };
+
+    const unsub = subscribeToAuthState((u) => {
+      fbUser = u;
+      fbResolved = true;
+      reconcile();
     });
+
+    if (isOidcEnabled()) {
+      void fetchOidcSession().then((profile) => {
+        oidcUser = profile ? oidcProfileToUser(profile) : null;
+        oidcResolved = true;
+        reconcile();
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, [useTeacherAuth]);
 
   const user = useTeacherAuth ? teacherUser : groupAuth.user;

@@ -220,6 +220,8 @@
     "brand": "{app} Teacher",
     "intro": "Sign in to access your dashboard.",
     "signingIn": "Signing in…",
+    "withOidc": "Sign in with AIPLA / KU",
+    "oidcFailed": "Sign-in via AIPLA / KU failed ({detail}). Try again or contact one of the people below.",
     "withGoogle": "Sign in with Google",
     "withEmail": "Sign in with email",
     "email": "Email",

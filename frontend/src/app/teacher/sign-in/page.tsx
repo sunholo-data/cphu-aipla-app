@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   sendPasswordReset,
@@ -9,17 +9,27 @@ import {
   signInWithGoogleRedirect,
 } from "@/lib/firebase";
 import { BRANDING } from "@/lib/branding";
+import { isOidcEnabled } from "@/lib/oidcClient";
 import { useT, type Translate } from "@/i18n";
 
 export default function TeacherSignInPage() {
   const router = useRouter();
   const t = useT("TeacherSignInPage");
+  const oidcEnabled = isOidcEnabled();
   const [mode, setMode] = useState<"choose" | "email">("choose");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const oidcError = new URLSearchParams(window.location.search).get("oidc_error");
+    if (oidcError) {
+      setError(t("oidcFailed", { detail: oidcError }));
+    }
+  }, [t]);
 
   async function handleGoogle() {
     setBusy(true);
@@ -91,6 +101,14 @@ export default function TeacherSignInPage() {
 
       {mode === "choose" ? (
         <div className="flex w-full flex-col gap-3">
+          {oidcEnabled ? (
+            <a
+              href="/api/oidc/login"
+              className="flex w-full items-center justify-center gap-2 rounded bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm hover:opacity-90"
+            >
+              {t("withOidc")}
+            </a>
+          ) : null}
           <button
             type="button"
             onClick={() => void handleGoogle()}

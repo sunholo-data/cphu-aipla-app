@@ -75,6 +75,11 @@ def _reconcile_access_tier(user: User) -> tuple[str, bool]:
     if effective == user.access_tier:
         return effective, False
 
+    if user.auth_mode == "oidc":
+        # OIDC users have no Firebase Auth user record; `oidc_auth` reads
+        # `teacher_access` directly, so there is no custom claim to rewrite.
+        return effective, False
+
     try:
         # Merge, don't replace: set_custom_user_claims overwrites the whole
         # claims blob, so dropping `role` here would silently un-researcher

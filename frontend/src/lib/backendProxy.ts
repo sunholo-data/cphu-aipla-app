@@ -11,6 +11,10 @@
 //      Buffer it first and you turn SSE into a single delayed response.
 
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  readOidcSessionIdFromHeaders,
+  resolveActiveOidcSession,
+} from "@/lib/oidc/session";
 
 // Default backend is the sidecar's IPv4 literal. Never fall back to :8080 —
 // that's Next's own ingress port in Cloud Run, which would loop requests back
@@ -93,9 +97,24 @@ export async function forwardToBackend(
 ): Promise<NextResponse> {
   const url = `${BACKEND_URL}/${backendPath}${search}`;
 
+  const forwardHeaders = filterRequestHeaders(req.headers);
+
+  // Coexistence BFF auth (ID-5 / ID-6): when the caller did not supply a
+  // Firebase or anonymous-group Bearer token, attach the realm's OIDC JWT
+  // from the HttpOnly `__Host-aipla-oidc` session cookie (refreshing if > 5m).
+  if (!forwardHeaders.has("authorization")) {
+    const oidcSid = readOidcSessionIdFromHeaders(req.headers);
+    if (oidcSid) {
+      const resolved = await resolveActiveOidcSession(oidcSid, req.nextUrl.origin);
+      if (resolved?.bearerToken) {
+        forwardHeaders.set("Authorization", `Bearer ${resolved.bearerToken}`);
+      }
+    }
+  }
+
   const init: RequestInit = {
     method: req.method,
-    headers: filterRequestHeaders(req.headers),
+    headers: forwardHeaders,
     // Avoid Next fetch cache — we're a proxy, not a CDN.
     cache: "no-store",
     // We forward `Authorization` ourselves; fetch's own credential handling

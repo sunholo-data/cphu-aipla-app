@@ -40,36 +40,39 @@ from auth.group_id_auth import (
     InvalidGroupToken,
 )
 from auth.guards import assert_teacher
+from auth.oidc_auth import get_configured_oidc_issuer, oidc_get_current_user
 from auth.permissions import ToolPermissionDenied, can_use_tool
 from config.local_mode import is_local_mode
 
 logger = logging.getLogger(__name__)
 
 
-def _peek_token_auth_mode(token: str) -> str | None:
-    """Inspect unverified JWT claims to decide which verifier to run.
-
-    Returns the ``auth_mode`` claim string (e.g. "anonymous_group_id")
-    if present, otherwise ``None`` (likely a Firebase token, or
-    malformed — let the Firebase verifier handle the final decision).
+def _peek_token_claims(token: str) -> tuple[str | None, str | None]:
+    """Inspect unverified JWT claims (`auth_mode`, `iss`) to route to the right verifier.
 
     UNVERIFIED is safe HERE because:
-      - We don't trust the claim — it just routes to the right
-        verifier. The verifier then enforces the signature.
-      - A forged claim ``auth_mode=anonymous_group_id`` will be
-        rejected by group_id_auth's HS256-signature check.
-      - A token shaped to look like Firebase (no auth_mode claim)
-        falls through to the Firebase verifier which enforces RS256
-        + Google-issued signature.
+      - We don't trust either claim — we only pick which verifier runs.
+        The chosen verifier enforces the cryptographic signature and never
+        falls back to another verifier on failure.
+      - A forged `auth_mode=anonymous_group_id` is rejected by group_id_auth's HS256 check.
+      - A forged `iss=<OIDC_ISSUER>` is rejected by oidc_auth's JWKS RS256/ES256/EdDSA check.
+      - Everything else falls through to Firebase's RS256 + Google-issued check.
     """
     try:
-        # We only read the unauthenticated `auth_mode` claim to ROUTE to
-        # the right verifier. The verifier then enforces the signature.
         unverified = jwt.decode(token, options={"verify_signature": False})
     except jwt.InvalidTokenError:
-        return None
+        return None, None
     mode = unverified.get("auth_mode")
-    return mode if isinstance(mode, str) else None
+    iss = unverified.get("iss")
+    return (
+        mode if isinstance(mode, str) else None,
+        iss.rstrip("/") if isinstance(iss, str) else None,
+    )
+
+
+def _peek_token_auth_mode(token: str) -> str | None:
+    mode, _ = _peek_token_claims(token)
+    return mode
 
 
 async def _group_auth_get_current_user(request: Request, token: str) -> User:
@@ -137,12 +140,16 @@ async def _resolve_user(request: Request) -> User:
         # forks can demo without Firebase.
 
     # Token-shape dispatch.
-    mode = _peek_token_auth_mode(token)
+    mode, iss = _peek_token_claims(token)
     if mode == _GROUP_AUTH_MODE:
         return await _group_auth_get_current_user(request, token)
 
+    configured_oidc_issuer = get_configured_oidc_issuer()
+    if configured_oidc_issuer and iss == configured_oidc_issuer:
+        return await oidc_get_current_user(request, token)
+
     if is_local_mode():
-        # LOCAL_MODE and the token is neither the stub nor a group JWT:
+        # LOCAL_MODE and the token is neither the stub nor a group/OIDC JWT:
         # fall through to the stub's 401 message for consistent error UX.
         from auth.local_mode_stub import get_current_user_local_mode
 

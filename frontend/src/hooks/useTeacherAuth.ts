@@ -4,18 +4,21 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { subscribeToAuthState, type User } from "@/lib/firebase";
 import { isLocalMode, LOCAL_MODE_WORKSHOP_USER } from "@/lib/localMode";
+import { fetchOidcSession, isOidcEnabled, oidcProfileToUser } from "@/lib/oidcClient";
 
 interface TeacherAuthState {
   user: User | null;
   loading: boolean;
+  authProvider?: "firebase" | "oidc" | "local";
 }
 
 /**
- * Standalone Firebase Auth subscription for the /teacher/* surface.
+ * Standalone teacher auth subscription for the /teacher/* surface.
  *
  * Intentionally bypasses the app-level AuthContext (which in production
  * is wired to anonymous-group-id mode for students). Teachers sign in
- * via Firebase Google OAuth regardless of the student auth mode.
+ * via Firebase Auth OR `auth-server` OIDC (coexistence mode, ID-6)
+ * regardless of the student auth mode.
  *
  * Side-effect: redirects to /teacher/sign-in when no user is present
  * after the initial auth check, unless LOCAL_MODE is active (where the
@@ -29,15 +32,43 @@ interface TeacherAuthState {
 export function useTeacherAuth(options: { redirectOnSignedOut?: boolean } = {}): TeacherAuthState {
   const { redirectOnSignedOut = true } = options;
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const oidcEnabled = isOidcEnabled();
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [firebaseResolved, setFirebaseResolved] = useState(false);
+  const [oidcUser, setOidcUser] = useState<User | null>(null);
+  const [oidcResolved, setOidcResolved] = useState(!oidcEnabled);
 
   useEffect(() => {
     return subscribeToAuthState((nextUser) => {
-      setUser(nextUser as User | null);
-      setLoading(false);
+      setFirebaseUser(nextUser as User | null);
+      setFirebaseResolved(true);
     });
   }, []);
+
+  useEffect(() => {
+    if (!oidcEnabled || isLocalMode()) {
+      setOidcResolved(true);
+      return;
+    }
+    let cancelled = false;
+    void fetchOidcSession().then((profile) => {
+      if (cancelled) return;
+      setOidcUser(profile ? oidcProfileToUser(profile) : null);
+      setOidcResolved(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [oidcEnabled]);
+
+  const user = oidcUser ?? firebaseUser;
+  const authProvider: "firebase" | "oidc" | undefined = oidcUser
+    ? "oidc"
+    : firebaseUser
+      ? "firebase"
+      : undefined;
+  // Settle as soon as either provider has a signed-in user, or both have finished checking.
+  const loading = !user && (!firebaseResolved || !oidcResolved);
 
   useEffect(() => {
     if (!redirectOnSignedOut) return;
@@ -53,8 +84,9 @@ export function useTeacherAuth(options: { redirectOnSignedOut?: boolean } = {}):
     return {
       user: LOCAL_MODE_WORKSHOP_USER as unknown as User,
       loading: false,
+      authProvider: "local",
     };
   }
 
-  return { user, loading };
+  return { user, loading, authProvider };
 }

@@ -25,6 +25,12 @@ import {
   LOCAL_MODE_STUB_TOKEN,
   LOCAL_MODE_WORKSHOP_USER,
 } from "@/lib/localMode";
+import {
+  fetchOidcSession,
+  isOidcEnabled,
+  oidcProfileToUser,
+  signOutOidc,
+} from "@/lib/oidcClient";
 
 interface AuthContextValue {
   user: User | null;
@@ -138,16 +144,46 @@ function AnonymousGroupAuthAdapter({ children }: { children: ReactNode }) {
 }
 
 function FirebaseAuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const oidcEnabled = isOidcEnabled();
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [firebaseResolved, setFirebaseResolved] = useState(false);
+  const [oidcUser, setOidcUser] = useState<User | null>(null);
+  const [oidcResolved, setOidcResolved] = useState(!oidcEnabled);
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthState((nextUser) => {
-      setUser(nextUser);
-      setLoading(false);
+      setFirebaseUser(nextUser);
+      setFirebaseResolved(true);
     });
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    if (!oidcEnabled) {
+      setOidcResolved(true);
+      return;
+    }
+    let cancelled = false;
+    void fetchOidcSession().then((profile) => {
+      if (cancelled) return;
+      setOidcUser(profile ? oidcProfileToUser(profile) : null);
+      setOidcResolved(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [oidcEnabled]);
+
+  const user = oidcUser ?? firebaseUser;
+  const loading = !user && (!firebaseResolved || !oidcResolved);
+
+  async function handleSignOut(): Promise<void> {
+    if (oidcUser) {
+      await signOutOidc();
+      setOidcUser(null);
+    }
+    await fbSignOut();
+  }
 
   return (
     <AuthContext.Provider
@@ -157,7 +193,7 @@ function FirebaseAuthProvider({ children }: { children: ReactNode }) {
         getIdToken: fbGetIdToken,
         signIn: fbSignInWithGoogle,
         signInWithRedirect: fbSignInWithGoogleRedirect,
-        signOut: fbSignOut,
+        signOut: handleSignOut,
       }}
     >
       {children}

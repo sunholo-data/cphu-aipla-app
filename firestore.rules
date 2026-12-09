@@ -325,5 +325,34 @@ service cloud.firestore {
     match /rubric_reviews/{reviewId} {
       allow read, write: if false;
     }
+
+    // ==========================================
+    // OIDC BFF state (ID-5 / ID-6 auth-server)
+    // ==========================================
+    // All OIDC session, identity-link, replay-guard, and invite-acceptance docs
+    // are read/written exclusively server-side via the Next.js BFF and FastAPI
+    // backend using ADC/Admin SDK. Explicitly deny client access.
+    match /identity_links/{linkId} {
+      allow read, write: if false;
+    }
+
+    match /oidc_sessions/{sid} {
+      allow read, write: if false;
+    }
+
+    match /oidc_hook_replays/{sig} {
+      allow read, write: if false;
+    }
+
+    match /oidc_invites/{inviteId} {
+      allow read, write: if false;
+    }
+
+    // Dev mail outbox: admin-readable for verifying magic-link / invite links
+    // before transactional email DNS is configured; server-only writes.
+    match /oidc_dev_mail_outbox/{msgId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
   }
 }

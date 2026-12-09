@@ -14,6 +14,7 @@ import { BRANDING } from "@/lib/branding";
 import { cn } from "@/lib/utils";
 import { isLocalMode } from "@/lib/localMode";
 import { signOut } from "@/lib/firebase";
+import { signOutOidc } from "@/lib/oidcClient";
 import { useTeacherAuth } from "@/hooks/useTeacherAuth";
 import { useIsResearcher } from "@/hooks/useIsResearcher";
 import { useIsProgrammeAdmin } from "@/hooks/useIsProgrammeAdmin";
@@ -30,7 +31,7 @@ import { useT } from "@/i18n";
  * Extracted from layout.tsx so the parent can remain a server component.
  */
 export function TeacherClientShell({ children }: { children: ReactNode }) {
-  const { user, loading } = useTeacherAuth();
+  const { user, loading, authProvider } = useTeacherAuth();
   const t = useT("TeacherClientShell");
   const isResearcher = useIsResearcher();
   const isProgrammeAdmin = useIsProgrammeAdmin();
@@ -149,7 +150,15 @@ export function TeacherClientShell({ children }: { children: ReactNode }) {
               label={accountLabel}
               isResearcher={isResearcher}
               isProgrammeAdmin={isProgrammeAdmin}
-              onSignOut={() => void signOut()}
+              onSignOut={() => {
+                if (authProvider === "oidc") {
+                  void signOutOidc().then(() => {
+                    window.location.assign("/teacher/sign-in");
+                  });
+                } else {
+                  void signOut();
+                }
+              }}
               avatar={
                 photoURL && !avatarFailed ? (
                   /* The Google account photo. Decorative (alt="") — the email

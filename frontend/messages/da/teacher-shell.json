@@ -220,6 +220,8 @@
     "brand": "{app} Lærer",
     "intro": "Log ind for at se dit overblik.",
     "signingIn": "Logger ind…",
+    "withOidc": "Log ind med AIPLA / KU",
+    "oidcFailed": "Login via AIPLA / KU mislykkedes ({detail}). Prøv igen eller kontakt en af personerne nedenfor.",
     "withGoogle": "Log ind med Google",
     "withEmail": "Log ind med e-mail",
     "email": "E-mail",
