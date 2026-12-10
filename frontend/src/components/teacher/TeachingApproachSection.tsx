@@ -4,7 +4,7 @@ import Link from "next/link";
 import { BookOpen, Radio } from "lucide-react";
 
 import type { FidelityPayload } from "@/lib/teacherApi";
-import { FidelityConstructDetail } from "@/components/teacher/FidelityConstructDetail";
+import { FidelityConstructDetail, type RubricFinding } from "@/components/teacher/FidelityConstructDetail";
 import { useT } from "@/i18n";
 
 
@@ -23,12 +23,14 @@ export function TeachingApproachSection({
   fidelity,
   sessionId,
   onCiteTurn,
+  onImproveFinding,
 }: {
   fidelity: FidelityPayload | null | undefined;
   /** The session the read judged — for the researcher's run comparison. */
   sessionId?: string | null;
   /** Open the transcript at turn `#N` (1.1.148 M3). */
   onCiteTurn?: (turn: number) => void;
+  onImproveFinding?: (finding: RubricFinding) => void;
 }) {
   const t = useT("TeachingApproachSection");
   if (!fidelity) return null;
@@ -80,7 +82,7 @@ export function TeachingApproachSection({
             </p>
           ) : null}
           {fidelity.constructs ? (
-            <FidelityConstructDetail fidelity={fidelity} sessionId={sessionId} onCiteTurn={onCiteTurn} />
+            <FidelityConstructDetail fidelity={fidelity} sessionId={sessionId} onCiteTurn={onCiteTurn} onImproveFinding={onImproveFinding} />
           ) : null}
         </>
       )}

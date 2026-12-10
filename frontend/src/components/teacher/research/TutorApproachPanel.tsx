@@ -1,15 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GraduationCap, Undo2 } from "lucide-react";
 
 import {
+  type FrameworkStructure,
+  type TeachingFrameworkPayload,
   type TutorCatalogue,
   type TutorPayload,
   fetchTutorCatalogue,
+  listTeachingFrameworks,
+  saveFrameworkStructure,
   clearTutorFramework,
   setTutorFramework,
 } from "@/lib/teacherApi";
+import type { ProposalDescriptor } from "@/components/teacher/copilot";
+import { parseTutorProposal } from "@/app/teacher/research/frameworks/tutorCopilotProposal";
+import {
+  FrameworkStructureEditor,
+  frameworkAdditions,
+  type BehaviourProposal,
+} from "@/components/teacher/research/FrameworkStructureEditor";
 import { TeacherCard } from "@/components/teacher/ui/TeacherCard";
 import { TutorFace } from "@/components/teacher/research/TutorFace";
 import { LoadError } from "@/components/ui/load-error";
@@ -212,6 +223,145 @@ export function TutorApproachPanel({
           ) : null}
         </div>
       )}
+    </TeacherCard>
+  );
+}
+
+const ImprovementCopilot = lazy(() =>
+  import("@/components/teacher/copilot").then(({ TeacherCopilot }) => ({ default: TeacherCopilot<BehaviourProposal> })),
+);
+
+export function TutorApproachImprovement({
+  frameworkId,
+  threadId,
+  evidence,
+  onClose,
+}: {
+  frameworkId: string;
+  threadId: string;
+  evidence: string;
+  onClose: () => void;
+}) {
+  const t = useT("ApproachImprovement");
+  const tEditor = useT("FrameworkStructureEditor");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [framework, setFramework] = useState<TeachingFrameworkPayload | null>(null);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "unavailable" | "error">("loading");
+  const [retry, setRetry] = useState(0);
+  const [additions, setAdditions] = useState<BehaviourProposal | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    heading.current?.focus();
+  }, [additions, saved]);
+
+  useEffect(() => {
+    let cancelled = false;
+    listTeachingFrameworks()
+      .then((rows) => {
+        if (cancelled) return;
+        const match = rows.find((row) => row.id === frameworkId && row.status !== "placeholder");
+        setFramework(match ?? null);
+        setLoadState(match ? "ready" : "unavailable");
+      })
+      .catch(() => {
+        if (!cancelled) setLoadState("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [frameworkId, retry]);
+
+  const parseProposal = useCallback((call: Parameters<typeof parseTutorProposal>[0]) => {
+    const proposal = parseTutorProposal(call);
+    return framework && proposal?.kind === "propose_behaviours" ? frameworkAdditions(framework, proposal) : null;
+  }, [framework]);
+  const descriptor = useMemo<ProposalDescriptor<BehaviourProposal>>(() => ({
+    title: (proposal) => t("diffTitle", { construct: proposal.constructName }),
+    body: (proposal) => (
+      <div className="space-y-2 break-words text-xs">
+        {(["behaviours", "avoid"] as const).map((field) => proposal[field].length > 0 && (
+          <div key={field}>
+            <p className="font-medium">{tEditor(field)}</p>
+            <ul>
+              {proposal[field].map((line) => <li key={line}>+ {line}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    ),
+  }), [t, tEditor]);
+
+  const save = async (structure: FrameworkStructure) => {
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      await saveFrameworkStructure(frameworkId, structure);
+      setSaved(true);
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <TeacherCard>
+      <div className="flex items-center justify-between gap-2">
+        <h2 ref={heading} tabIndex={-1} className="text-sm font-semibold">
+          {framework ? t("approachTitle", { approach: framework.label }) : t("title")}
+        </h2>
+        <button type="button" onClick={onClose} disabled={saving} className="rounded border px-2 py-1 text-xs">
+          {t("close")}
+        </button>
+      </div>
+      {loadState === "loading" && <p role="status">{t("loading")}</p>}
+      {loadState === "unavailable" && <p role="status">{t("unavailable")}</p>}
+      {loadState === "error" && (
+        <LoadError what={t("loadWhat")} onRetry={() => {
+          setLoadState("loading");
+          setRetry((n) => n + 1);
+        }} />
+      )}
+      {saved && <p role="status">{t("saved")}</p>}
+      {framework && !saved && (additions ? (
+        <FrameworkStructureEditor
+          framework={framework}
+          initialAdditions={additions}
+          onCancel={() => { if (!saving) onClose(); }}
+          onSave={(structure) => void save(structure)}
+          busy={saving}
+          error={saveFailed ? t("saveFailed") : null}
+        />
+      ) : (
+        <>
+          <p className="my-2 text-sm text-muted-foreground">{t("reviewHelp", { approach: framework.label })}</p>
+          <Suspense fallback={<p role="status">{t("loadingHelper")}</p>}>
+            <ImprovementCopilot
+              skillName="tutor-authoring-assistant"
+              persistKey="approach-improvement"
+              title={t("helper")}
+              placeholder={t("placeholder")}
+              emptyText={t("empty")}
+              docked
+              resume={{
+                threadId,
+                seq: 1,
+                focus: true,
+                ask: t("ask") + "\n" + JSON.stringify({
+                  approach: { id: framework.id, label: framework.label },
+                  constructs: framework.constructs.map(({ name, behaviours, avoid }) => ({ name, behaviours, avoid })),
+                }) + "\n" + evidence,
+              }}
+              parseProposal={parseProposal}
+              proposalDescriptor={descriptor}
+              onApplyProposal={setAdditions}
+            />
+          </Suspense>
+        </>
+      ))}
     </TeacherCard>
   );
 }

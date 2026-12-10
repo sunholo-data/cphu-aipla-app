@@ -24,6 +24,7 @@ import {
 import { GroupTranscriptSection } from "@/components/teacher/GroupTranscriptSection";
 import { FinalWorkPanel } from "@/components/teacher/work/FinalWorkPanel";
 import { TeachingApproachSection } from "@/components/teacher/TeachingApproachSection";
+import { TutorApproachImprovement } from "@/components/teacher/research/TutorApproachPanel";
 import { citationsByTurn } from "@/components/teacher/FidelityConstructDetail";
 import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
 import { useT, type Translate } from "@/i18n";
@@ -187,7 +188,25 @@ export default function TeacherGroupReportPage() {
   const liveGroup = live?.groupCode || groupId;
   const liveMessages = live?.messageCount ?? 0;
   const liveWork = live?.simRunCount ?? 0;
-  const [timeline, setTimeline] = useState<ChatLogTimeline | null>(null);
+  const [improvement, setImprovement] = useState<{
+    frameworkId: string;
+    threadId: string;
+    evidence: string;
+    groupId: string;
+    sessionId: string | null;
+  } | null>(null);
+  const frameworkId = live?.fidelity?.constructs ? live.fidelity.frameworkId : null;
+  const improve = frameworkId ? (evidence: object) => {
+    setImprovement({
+      frameworkId,
+      threadId: crypto.randomUUID(),
+      evidence: JSON.stringify(evidence),
+      groupId,
+      sessionId: liveSession,
+    });
+  } : undefined;
+  const [loadedTimeline, setTimeline] = useState<ChatLogTimeline | null>(null);
+  const timeline = loadedTimeline?.sessionId === liveSession ? loadedTimeline : null;
 
   // 1.1.148 M3 — a cited turn in the construct detail opens the transcript and
   // scrolls to that `#N`. Opening here does not persist the open/closed
@@ -377,11 +396,21 @@ export default function TeacherGroupReportPage() {
         ) : null}
       </section>
 
+      {improvement && improvement.groupId === groupId && improvement.sessionId === liveSession ? (
+        <TutorApproachImprovement
+          key={improvement.threadId}
+          frameworkId={improvement.frameworkId}
+          threadId={improvement.threadId}
+          evidence={improvement.evidence}
+          onClose={() => setImprovement(null)}
+        />
+      ) : null}
       {/* 1.1.107 M5 — how the session's ONE teaching approach was used. */}
       <TeachingApproachSection
         fidelity={state.kind === "live" ? state.data.fidelity : null}
         sessionId={live?.sessionId ?? null}
         onCiteTurn={onCiteTurn}
+        onImproveFinding={improve && ((finding) => improve({ source: "rubric", ...finding }))}
       />
 
       <section
@@ -507,6 +536,13 @@ export default function TeacherGroupReportPage() {
               workStatus={timeline?.workStatus}
               highlight={citeTarget}
               citedBy={citedBy}
+              onImproveTurn={improve && ((turn, constructs) => improve({
+                source: "transcript",
+                turn: turn.turn_index,
+                role: turn.role,
+                text: turn.content,
+                constructs,
+              }))}
             />
           </div>
         ) : null}

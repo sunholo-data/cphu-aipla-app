@@ -19,6 +19,15 @@ import {
 import { useT, type Translate } from "@/i18n";
 
 type T = Translate<"TeachingApproachSection">;
+export type RubricFinding = {
+  construct: string;
+  judgedBand: string;
+  rationale: string;
+  criterion?: FidelityCriterion;
+  correction?: { band: string; reason: string };
+  evidence: { turn: number; role?: string | null; text: string; verified?: boolean | null }[];
+};
+
 const BANDS = ["strong", "partial", "absent"] as const;
 
 /**
@@ -40,10 +49,12 @@ export function FidelityConstructDetail({
   fidelity,
   sessionId,
   onCiteTurn,
+  onImproveFinding,
 }: {
   fidelity: FidelityPayload;
   sessionId?: string | null;
   onCiteTurn?: (turn: number) => void;
+  onImproveFinding?: (finding: RubricFinding) => void;
 }) {
   const t = useT("TeachingApproachSection");
   const [open, setOpen] = useState(false);
@@ -96,6 +107,7 @@ export function FidelityConstructDetail({
                   reviews={reviews}
                   onReviewed={setReviews}
                   onCiteTurn={onCiteTurn}
+                  onImproveFinding={onImproveFinding}
                   t={t}
                 />
               ))}
@@ -196,6 +208,7 @@ function ConstructRow({
   reviews,
   onReviewed,
   onCiteTurn,
+  onImproveFinding,
   t,
 }: {
   constructKey: string;
@@ -205,8 +218,10 @@ function ConstructRow({
   reviews: RubricReviews | null;
   onReviewed: (r: RubricReviews) => void;
   onCiteTurn?: (turn: number) => void;
+  onImproveFinding?: (finding: RubricFinding) => void;
   t: T;
 }) {
+  const tImprove = useT("ApproachImprovement");
   const [correcting, setCorrecting] = useState(false);
   const mine = (reviews?.reviews ?? []).filter((r) => r.construct_key === constructKey);
   const eff = reviews?.effective?.[constructKey];
@@ -275,6 +290,27 @@ function ConstructRow({
       </td>
       <td className="py-1">
         <Citations c={c} onCiteTurn={onCiteTurn} t={t} />
+        {onImproveFinding ? (
+          <button
+            type="button"
+            className="mt-1 text-left text-xs font-medium text-brand hover:underline"
+            onClick={() => onImproveFinding({
+              construct: constructKey,
+              judgedBand: c.band,
+              rationale: c.rationale,
+              criterion,
+              correction: latest ? { band: latest.band, reason: latest.reason } : undefined,
+              evidence: c.evidence.map((e) => ({
+                turn: e.transcriptTurn ?? e.turn,
+                role: e.role,
+                text: e.quote || e.snippet || "",
+                verified: e.verified,
+              })),
+            })}
+          >
+            {tImprove("handoff")}
+          </button>
+        ) : null}
       </td>
     </tr>
   );
