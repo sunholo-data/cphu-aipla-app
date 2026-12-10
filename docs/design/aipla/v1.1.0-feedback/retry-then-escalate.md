@@ -1,6 +1,6 @@
 # Retry, then escalate — a failed or struggling turn gets a second chance on a stronger model
 
-**Status:** **M0–M2 SHIPPED 2026-10-01** (classifier, retry 429/5xx/stall, fail-over to the smart tier) · **M3 + M4 SHIPPED 2026-10-26** (image / opt-in escalation, smart-tier share on the cost view, raw-error scrub) · one open wire: the chat-log `model_route` column (see "What shipped — 2026-10-26") — **1.1.142**
+**Status:** **M0–M2 SHIPPED 2026-10-01** (classifier, retry 429/5xx/stall, fail-over to the smart tier) · **M3 + M4 SHIPPED 2026-10-26** (image / opt-in escalation, smart-tier share on the cost view, raw-error scrub) · the chat-log `model_route` column also landed (`359b854e`) and is released (`v0.1.106`); the view has it on test and prod (checked 2026-12-10). **COMPLETE** — **1.1.142**
 **Priority:** **P2** — a failed turn is currently a dead turn (Gemini 5xx is not retried), and "Flash struggles with some harder tasks" has no remedy short of moving every student to a slower model
 **Estimated:** ~1.5–2d (M0 port the error classifier ~0.25d · M1 retry transient 5xx ~0.25d · M2 fail-over to the smart tier ~0.5d · M3 escalate on hard turns ~0.5d · M4 cost + telemetry ~0.25d)
 **Scope:** Backend: adapt upstream `backend/adk/model_errors.py` + `resilient_llm.py` (from `sunholo-data/platform-source`) into `backend/adk/`; replace/absorb `adk/quota_retry.py`; the model wiring in `adk/agent.py` (one seam); `config/models.yaml` (the chain as data); chat-log stamp. Frontend: none required (optionally a "still thinking — using a stronger model" line on the 1.1.131 M2 stall indicator)
@@ -181,7 +181,13 @@ AIPLA provenance paragraph; `resilient_llm.py` is adapted.
   message; a `useSkillAgent` test now pins that. **No student-visible "using a
   stronger model" notice** (not wanted).
 
-**Open (one wire, deliberately not done here):** the **split** needs the chat
+**Closed 2026-10-26 (`359b854e`, released in `v0.1.106`):** the wire below
+landed in the same batch. The tutor row carries `model_route`, and the
+`chat_turns` view on test and prod has the column (checked 2026-12-10). The
+stale `models.yaml` description is tracked as
+[1.1.181](../v2.1.0-extension/october-batch-loose-ends.md) M2.
+
+**Was open (one wire):** the **split** needs the chat
 log to carry `model_route`. `adk/callbacks/session.py` and
 `observability/chat_log.py` had another session's uncommitted edits, so this
 change stopped short of them. Until it lands, every smart-tier turn reads as
