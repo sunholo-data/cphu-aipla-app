@@ -1,4 +1,10 @@
 {
+  "NarratedProgress": {
+    "starting": "Starting request…",
+    "readingTranscript": "Reading transcript",
+    "preparingRubricEvidence": "Preparing rubric evidence ({turns, plural, one {# turn} other {# turns}})",
+    "scoringRubric": "Scoring rubric"
+  },
   "KpiCard": {
     "definitionAria": "Definition: {definition}",
     "showData": "Show data"

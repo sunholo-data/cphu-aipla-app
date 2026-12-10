@@ -62,7 +62,7 @@ const LENSES = {
 };
 
 function ok(body: unknown): Response {
-  return { ok: true, status: 200, json: async () => body } as Response;
+  return Response.json(body);
 }
 
 beforeEach(() => {
@@ -155,6 +155,35 @@ describe("LensConfigPanel — the experiment box", () => {
     expect(abstain).toHaveTextContent("Abstained");
     expect(abstain).toHaveTextContent("no anchor pack");
     expect(screen.getByTestId("lens-experiment-result")).toHaveTextContent("tutor-prompted 5 (excluded)");
+  });
+
+  it("narrates scoring before the result arrives", async () => {
+    mockIsResearcher.mockReturnValue(true);
+    mockFetch.mockResolvedValue(ok(LENSES));
+    render(<LensConfigPanel />);
+    await screen.findByTestId("lens-experiment-box");
+
+    let stream!: ReadableStreamDefaultController<Uint8Array>;
+    mockFetch.mockResolvedValueOnce(new Response(new ReadableStream<Uint8Array>({
+      start(controller) { stream = controller; },
+    }), { headers: { "Content-Type": "text/event-stream" } }));
+    const push = (chunk: string) => stream.enqueue(new TextEncoder().encode(chunk));
+    fireEvent.change(screen.getByLabelText("Session id"), { target: { value: "s-42" } });
+    fireEvent.click(screen.getByRole("button", { name: /run judge/i }));
+    expect(mockFetch).toHaveBeenLastCalledWith("/api/proxy/api/research/rubric-score?stream=1", expect.anything());
+
+    push('event: progress\r\ndata: {"stage":"readingTranscript","params":{}}\r\n\r');
+    push('\nevent: progress\ndata: {"stage":"scoringRubric","params":{}}\n\n');
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Scoring rubric"));
+    expect(screen.getAllByRole("listitem").map((step) => step.textContent)).toEqual([
+      "Reading transcript", "Scoring rubric",
+    ]);
+    expect(screen.queryByTestId("lens-experiment-result")).not.toBeInTheDocument();
+
+    push('event: result\ndata: {"lensId":"maps","profile":{"clarity":{"score":4}}}\n\n');
+    stream.close();
+    expect(await screen.findByTestId("lens-experiment-result")).toHaveTextContent("clarity");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("renders a category profile table for a scored session", async () => {

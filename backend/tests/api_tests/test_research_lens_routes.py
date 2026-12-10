@@ -7,6 +7,7 @@ stored scores stay interpretable.
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 
 import pytest
@@ -254,6 +255,40 @@ def test_score_a_free_form_rubric_end_to_end(monkeypatch):
     assert res.status_code == 200
     body = res.json()
     assert body["abstained"] is False and body["profile"]["clarity"]["score"] == 4
+
+    streamed = c.post("/api/research/rubric-score?stream=1", json={"sessionId": "s-1", "rubric": "clarity"})
+    assert streamed.status_code == 200
+    assert streamed.headers["content-type"].startswith("text/event-stream")
+    assert _read_events(streamed.text) == [
+        ("event: progress", {"stage": "readingTranscript", "params": {}}),
+        ("event: progress", {"stage": "preparingRubricEvidence", "params": {"turns": 1}}),
+        ("event: progress", {"stage": "scoringRubric", "params": {}}),
+        ("event: result", body),
+    ]
+
+
+def _read_events(body: str) -> list[tuple[str, dict]]:
+    events = []
+    for frame in body.strip().split("\n\n"):
+        event, data = frame.split("\n")
+        events.append((event, json.loads(data.removeprefix("data: "))))
+    return events
+
+
+def test_rubric_stream_preserves_access_gate_and_reports_missing_session(monkeypatch):
+    async def _missing(session_id: str):
+        return None
+
+    monkeypatch.setattr("reports.session_summary.resolve_session_summary", _missing)
+    path = "/api/research/rubric-score?stream=1"
+    payload = {"sessionId": "missing", "lens": "maps"}
+    assert _client(TEACHER).post(path, json=payload).status_code == 404
+    response = _client(RESEARCHER).post(path, json=payload)
+    assert response.status_code == 200
+    assert _read_events(response.text) == [
+        ("event: progress", {"stage": "readingTranscript", "params": {}}),
+        ("event: error", {"status": 404}),
+    ]
 
 
 # --- versioning + run store (RUBRIC-2 M3) ---
