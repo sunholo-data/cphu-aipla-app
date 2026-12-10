@@ -1,8 +1,13 @@
-import { render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { LocaleProvider } from "@/i18n";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// The report assertions exercise the surrounding UI and plain text.
+vi.mock("@/components/chat/ChatMarkdown", () => ({
+  ChatMarkdown: ({ content }: { content: string }) => <>{content}</>,
+}));
 
 const groupId = "bold-kazoo-87";
 
@@ -24,6 +29,10 @@ vi.mock("@/lib/teacherApi", async () => {
     getGroupReportTimeline: vi.fn(),
     fetchActivity: vi.fn(),
     fetchGroupFinalWork: vi.fn(),
+    listTeachingFrameworks: vi.fn(),
+    listRubricReviews: vi.fn(),
+    previewFrameworkStructure: vi.fn(),
+    saveFrameworkStructure: vi.fn(),
   };
 });
 
@@ -33,11 +42,46 @@ vi.mock("@/lib/download", async () => {
   return { ...actual, downloadCsv: vi.fn(), downloadJson: vi.fn() };
 });
 
+import { ProposalCard } from "@/components/teacher/copilot/ProposalCard";
+import type { TeacherCopilotConfig } from "@/components/teacher/copilot";
+import type { BehaviourProposal } from "@/components/teacher/research/FrameworkStructureEditor";
+import type { ToolCallState } from "@/hooks/useSkillAgent";
+
+vi.mock("@/components/teacher/copilot", () => ({
+  TeacherCopilot: (config: TeacherCopilotConfig<BehaviourProposal>) => {
+    const proposal = config.parseProposal?.({
+      status: "success",
+      resultContent: JSON.stringify({
+        ok: true,
+        proposal: {
+          kind: "propose_behaviours",
+          constructName: "Elicit",
+          behaviours: ["Ask for a prediction.", "Ask what observation would change their prediction."],
+          avoid: ["Giving the group the answer."],
+        },
+      }),
+    } as ToolCallState);
+    return (
+      <div>
+        <pre data-testid="helper-context">{config.resume?.ask}</pre>
+        {proposal && config.proposalDescriptor && config.onApplyProposal && (
+          <ProposalCard proposal={proposal} descriptor={config.proposalDescriptor} onApply={config.onApplyProposal} />
+        )}
+      </div>
+    );
+  },
+}));
+
 import TeacherGroupReportPage from "@/app/teacher/reports/groups/[groupId]/page";
 import {
   NotFoundError,
   type SessionSummaryPayload,
   type ActivityPayload,
+  type TeachingFrameworkPayload,
+  listTeachingFrameworks,
+  listRubricReviews,
+  saveFrameworkStructure,
+  previewFrameworkStructure,
   fetchActivity,
   fetchGroupFinalWork,
   fetchGroupLatestReport,
@@ -347,5 +391,117 @@ describe("/teacher/reports/groups/[groupId] — breadcrumb back to its lesson (1
     render(<TeacherGroupReportPage />);
     expect(await screen.findByRole("link", { name: "Classes" })).toHaveAttribute("href", "/teacher/classes");
     expect(screen.queryByText("Dashboard")).not.toBeInTheDocument();
+  });
+});
+
+
+const approach: TeachingFrameworkPayload = {
+  id: "esru",
+  label: "ESRU",
+  layer: "tp_cycle",
+  status: "ready",
+  summary: "Elicit and use student thinking.",
+  constructs: [
+    { name: "Elicit", behaviours: [{ text: "Ask for a prediction.", dimension: "epistemic" }], avoid: [] },
+  ],
+  register: "warm",
+  provenance: [{ citation: "Published ESRU paper", vouchedBy: "AB" }],
+  instruction: "Ask for a prediction.",
+  defaultInstruction: "Ask for a prediction.",
+  defaultConstructs: [],
+  defaultProvenance: [],
+  defaultSummary: "",
+  isOverridden: false,
+};
+
+describe("teaching approach improvement", () => {
+  const button = "Improve teaching approach with this →";
+  const save = vi.mocked(saveFrameworkStructure);
+  beforeEach(() => {
+    save.mockReset().mockResolvedValue(approach);
+    vi.mocked(previewFrameworkStructure).mockResolvedValue({ instruction: approach.instruction, defaultInstruction: approach.defaultInstruction });
+    vi.mocked(listTeachingFrameworks).mockResolvedValue([approach]);
+    vi.mocked(listRubricReviews).mockResolvedValue({ runId: "run", reviews: [], effective: {} });
+    fetchReport.mockResolvedValue({
+      ...LIVE_REPORT,
+      conversation: LIVE_REPORT.conversation.map((turn, i) => ({ ...turn, turnIndex: i + 1 })),
+      fidelity: {
+        frameworkId: approach.id,
+        frameworkLabel: approach.label,
+        abstained: false,
+        abstainReason: "",
+        summary: "The tutor started with an open question.",
+        drift: [],
+        promptVersion: "fidelity-r3",
+        runId: "run",
+        constructs: {
+          elicit: {
+            band: "partial",
+            score: 1,
+            rationale: "The tutor asked a question but skipped the prediction.",
+            evidence: [{ turn: 2, transcriptTurn: 2, quote: "Hvilken delopgave", verified: true, role: "tutor" }],
+          },
+        },
+      },
+    });
+  });
+
+  it("preloads the flagged transcript turn and saves the reviewed additions only after confirmation", async () => {
+    render(<TeacherGroupReportPage />);
+    await userEvent.click(await screen.findByRole("button", { name: /view full transcript/i }));
+    const tutorTurn = screen.getByText(LIVE_REPORT.conversation[1].content).closest("li")!;
+    const studentTurn = screen.getByText(LIVE_REPORT.conversation[0].content).closest("li")!;
+    expect(within(studentTurn).queryByRole("button", { name: button })).toBeNull();
+
+    await userEvent.click(within(tutorTurn).getByRole("button", { name: button }));
+    const context = (await screen.findByTestId("helper-context")).textContent!;
+    const evidence = JSON.parse(context.split("\n").at(-1)!);
+    expect(evidence).toEqual({
+      source: "transcript",
+      turn: 2,
+      role: "tutor",
+      text: LIVE_REPORT.conversation[1].content,
+      constructs: ["elicit"],
+    });
+    expect(screen.getByText("Proposed additions to Elicit")).toBeInTheDocument();
+    expect(screen.getByText("+ Ask what observation would change their prediction.")).toBeInTheDocument();
+    expect(screen.getByText("+ Giving the group the answer.")).toBeInTheDocument();
+    expect(screen.queryByText("+ Ask for a prediction.")).toBeNull();
+    expect(save).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Apply", exact: true }));
+    expect(screen.getByDisplayValue("Ask what observation would change their prediction.")).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Save teaching approach" }));
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith("esru", {
+      summary: approach.summary,
+      register: "warm",
+      provenance: approach.provenance,
+      constructs: [{
+        name: "Elicit",
+        behaviours: [...approach.constructs[0].behaviours, { text: "Ask what observation would change their prediction." }],
+        avoid: ["Giving the group the answer."],
+      }],
+    });
+    expect(await screen.findByText("Teaching approach saved.")).toBeInTheDocument();
+  });
+
+  it("preloads the rubric finding and its quoted evidence and can close without saving", async () => {
+    render(<TeacherGroupReportPage />);
+    await userEvent.click(await screen.findByText(/Construct detail/));
+    await userEvent.click(await screen.findByRole("button", { name: button }));
+    const context = (await screen.findByTestId("helper-context")).textContent!;
+    expect(JSON.parse(context.split("\n").at(-1)!)).toMatchObject({
+      source: "rubric",
+      construct: "elicit",
+      judgedBand: "partial",
+      rationale: "The tutor asked a question but skipped the prediction.",
+      evidence: [{ turn: 2, text: "Hvilken delopgave", verified: true, role: "tutor" }],
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Apply", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel", exact: true }));
+    expect(screen.queryByRole("button", { name: "Save teaching approach" })).toBeNull();
+    expect(save).not.toHaveBeenCalled();
   });
 });

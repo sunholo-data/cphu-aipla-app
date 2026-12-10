@@ -9,6 +9,7 @@ import {
   previewFrameworkStructure,
 } from "@/lib/teacherApi";
 import { RegisterPicker } from "@/components/teacher/research/RegisterPicker";
+import type { TutorProposal } from "@/app/teacher/research/frameworks/tutorCopilotProposal";
 import { useT } from "@/i18n";
 
 /**
@@ -51,10 +52,36 @@ type Citation = TeachingFrameworkPayload["provenance"][number];
 
 const PREVIEW_DEBOUNCE_MS = 400;
 
-function structureOf(fw: TeachingFrameworkPayload): FrameworkStructure {
-  // Deep-copied: the editor mutates freely and Cancel has to be able to throw
-  // the whole draft away without having touched the loaded framework.
-  return JSON.parse(JSON.stringify({ summary: fw.summary, constructs: fw.constructs, provenance: fw.provenance }));
+export type BehaviourProposal = Extract<TutorProposal, { kind: "propose_behaviours" }>;
+
+export function frameworkAdditions(fw: TeachingFrameworkPayload, proposal: BehaviourProposal): BehaviourProposal | null {
+  const matches = fw.constructs.filter((c) => c.name === proposal.constructName);
+  if (matches.length !== 1) return null;
+  const [construct] = matches;
+  const additions = (items: string[], existing: string[]) =>
+    [...new Set(items.map((item) => item.trim()).filter(Boolean))].filter((item) => !existing.includes(item));
+  const behaviours = additions(proposal.behaviours, construct.behaviours.map((b) => b.text));
+  const avoid = additions(proposal.avoid, construct.avoid);
+  return behaviours.length || avoid.length ? { ...proposal, behaviours, avoid } : null;
+}
+
+function structureOf(fw: TeachingFrameworkPayload, proposal?: BehaviourProposal): FrameworkStructure {
+  return {
+    summary: fw.summary,
+    register: fw.register,
+    provenance: fw.provenance,
+    constructs: proposal
+      ? fw.constructs.map((construct) =>
+          construct.name === proposal.constructName
+            ? {
+                ...construct,
+                behaviours: [...construct.behaviours, ...proposal.behaviours.map((text) => ({ text }))],
+                avoid: [...construct.avoid, ...proposal.avoid],
+              }
+            : construct,
+        )
+      : fw.constructs,
+  };
 }
 
 function defaultStructureOf(fw: TeachingFrameworkPayload): FrameworkStructure {
@@ -161,6 +188,7 @@ function ListEditor({
 
 export function FrameworkStructureEditor({
   framework,
+  initialAdditions,
   onSave,
   onCancel,
   onRevert,
@@ -168,6 +196,7 @@ export function FrameworkStructureEditor({
   error,
 }: {
   framework: TeachingFrameworkPayload;
+  initialAdditions?: BehaviourProposal;
   onSave: (structure: FrameworkStructure) => void;
   /** Delete the saved override and go back to the published framework.
    *  Undefined when there is nothing to revert. */
@@ -177,7 +206,7 @@ export function FrameworkStructureEditor({
   error: string | null;
 }) {
   const t = useT("FrameworkStructureEditor");
-  const [draft, setDraft] = useState<FrameworkStructure>(() => structureOf(framework));
+  const [draft, setDraft] = useState<FrameworkStructure>(() => structureOf(framework, initialAdditions));
   const [preview, setPreview] = useState(framework.instruction);
   const [previewError, setPreviewError] = useState(false);
   const seq = useRef(0);

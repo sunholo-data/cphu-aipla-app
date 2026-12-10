@@ -36,6 +36,7 @@ export interface ChatLogTranscriptProps {
   /** Researcher-only: turn `#N` → the constructs that cite it, shown as a badge
    *  so the chat reads as evidence. Teachers never get it (1.1.65 R1). */
   citedBy?: Record<number, string[]> | null;
+  onImproveTurn?: (turn: ChatLogTurn, constructs: string[]) => void;
 }
 
 /** The DOM id of a transcript row — the target a fidelity citation links to. */
@@ -303,8 +304,9 @@ function WorkCard({ burst }: { burst: WorkBurst }) {
  * the system, not the student, opened the conversation. So it is shown as what
  * it is.
  */
-export function ChatLogTranscript({ items, status, workStatus = "ok", highlight = null, citedBy = null }: ChatLogTranscriptProps) {
+export function ChatLogTranscript({ items, status, workStatus = "ok", highlight = null, citedBy = null, onImproveTurn }: ChatLogTranscriptProps) {
   const t = useT("ChatLogTranscript");
+  const tImprove = useT("ApproachImprovement");
   // 1.1.148 M3 — a citation click lands here. Re-runs when the items arrive, so
   // a click that opened a still-loading transcript scrolls once it renders.
   useEffect(() => {
@@ -377,6 +379,15 @@ export function ChatLogTranscript({ items, status, workStatus = "ok", highlight 
                 {turn.model ? <span className="ml-auto font-mono opacity-60">{turn.model}</span> : null}
               </div>
               <p className="whitespace-pre-wrap text-sm text-foreground">{turn.content}</p>
+              {citers?.length && turn.content?.trim() && onImproveTurn ? (
+                <button
+                  type="button"
+                  onClick={() => onImproveTurn(turn, citers)}
+                  className="mt-1 text-xs font-medium text-brand hover:underline"
+                >
+                  {tImprove("handoff")}
+                </button>
+              ) : null}
             </li>
           );
         })}
