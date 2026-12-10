@@ -1,6 +1,6 @@
 # Group talk reaches the tutor — the second half of the Accountable Talk decision
 
-**Status**: **M0–M2 SHIPPED v0.1.118 (test + prod, 2026-11-30)** — see [What shipped](#what-shipped--2026-11-30). `make smoke-group-talk` passed on dev and test (a spoken "copper ball" sentence came back in the tutor's reply); on prod the recording, transcript and gate passed, and the reply is a demo replay because the test teacher is a visitor there. Decisions taken 2026-11-30: the group-talk arm is wanted (M: *"the tutor needs the recording whilst it's running for a teaching approach to be viable"*), and **JB is OK with the tutor reading the transcript in real time** (the M1 data-use question). M0a and M3 not built. — PROPOSED 2026-09-21; the gate half shipped the same day (`setting: group_talk`, picker + 409)
+**Status**: **M0–M2 SHIPPED v0.1.118 (test + prod, 2026-11-30)** — see [What shipped](#what-shipped--2026-11-30). `make smoke-group-talk` passed on dev and test (a spoken "copper ball" sentence came back in the tutor's reply); on prod the recording, transcript and gate passed, and the reply is a demo replay because the test teacher is a visitor there. Decisions taken 2026-11-30: the group-talk arm is wanted (M: *"the tutor needs the recording whilst it's running for a teaching approach to be viable"*), and **JB is OK with the tutor reading the transcript in real time** (the M1 data-use question). M0a and M3 not built. **First real lesson 2026-12-03** (prod class `ff11a4711c72`): 26 tutor turns in 5 sessions had the group's talk in front of them, and some replies visibly built on it — see [Left for the mission loop](#left-for-the-mission-loop--2026-12-10). — PROPOSED 2026-09-21; the gate half shipped the same day (`setting: group_talk`, picker + 409)
 **Priority**: **P2** — nothing is broken without it; Accountable Talk simply cannot be *used* as a research arm until the tutor can hear the group. Decide with AR/JB whether that arm is wanted in 2026/27 before spending the days
 **Estimated**: **~2d for M0–M2** (transcript window into the tutor context ~1d · consent/data-use posture + researcher-visible provenance ~0.5d · tests through the real agent path ~0.5d). M3 (turn-taking cues: *who* said what) is not sized — the recorder is one shared microphone and does not diarise
 **Scope**: Backend — one context builder beside `adk/iframe_context.py`, reading `recordings` segments for the caller's group; one flag on the class. No new recording, no new storage, no frontend beyond a sentence in the transcript panel. **Gated** on JB's data-use nod (§ Consent)
@@ -190,7 +190,40 @@ on M0 if it is.
   two-device cases.
 
 **Not done:** M0a (telling a NON-group-talk tutor that a recording is running);
-M3 (who said what). Not yet run in a real lesson.
+M3 (who said what). First real lesson: 2026-12-03, below.
+
+## Left for the mission loop — 2026-12-10
+
+**What the first real lesson showed (read-only, prod `chat_logs.chat_turns`,
+2026-12-02/03, class `ff11a4711c72`).** On 3 December, 26 tutor turns in 5
+sessions ran with `group_talk_injected = true` (19 more had the block switched on
+with no recent segment). Some replies are plainly built on what the room said:
+*"Nogen i din gruppe talte om, at der må være en knap til at kopiere tabellen …"*
+(14:01) and *"… ligesom I hørte nogen i gruppen diskutere"* (14:05), session
+`77eaf5…`. That talk was the copy-table request hotfixed on prod 2026-12-10. Most
+injected turns answer the typed question and do not use the talk, which is
+probably right. **The same class's transcripts had STT repetition loops and a
+quiet-room hallucination** (`notes-2026-12-10-roadmap.md` §1.1, being fixed on
+`dev` by another session). `MAX_CHARS` caps a loop at 4,000 characters, but a
+hallucinated sentence would reach the tutor as something the group "said".
+
+| # | What | Buildable by the loop? | Est |
+|---|---|---|---|
+| M2b | **Read the 3 Dec lesson properly.** For each of the 26 injected turns, put the transcript window the tutor saw (rebuild it from `recordings` with `pick_segments`) beside the reply. Count: replies that build on the talk, replies that ignore it, and **any reply that repeats a looped or hallucinated segment as what the group said**. If there is one, the STT fix (roadmap §1.1) also needs a guard here: drop a segment the loop detector flagged, and drop an empty-on-silence segment. Write the numbers into this doc | **Yes**, read-only. ⚠️ **Do it before roadmap §1.1 re-transcribes `ff11a4711c72`**: that overwrites `transcript` on the very segments the tutor read, and the evidence goes with it. Or export the 3 Dec segments' current transcripts first | ~0.5d |
+| M2c | **Singular/plural address.** The block says *"someone in your group said"*; in Danish the tutor wrote *"din gruppe"* to a group. Make `_BLOCK_TEMPLATE` say to address the group in the plural (*jeres*), with a test on the template text | Yes | ~0.1d |
+| M0a | **A tutor with any other approach is told a recording is running** (one fixed sentence, no transcript). See [M0a](#m0a--the-tutor-knows-a-recording-is-running-05d-proposed) | **Only after JB says yes.** It sends a boolean, not the transcript, but the M1 data-use OK covered the transcript for the group-talk arm only. Ask JB; do not assume | ~0.5d |
+| M3 | Who said what (diarisation) | **No.** AR/JB decide whether "someone in your group" is good enough first; voiceprints need their own consent | not sized |
+
+**The neighbour that matters more now:** [group-recording-coordination](../v1.1.0-feedback/group-recording-coordination.md)
+(**P1**, ~1.5–2d, decisions taken 2026-12-08, buildable). Two devices recording
+one group give the tutor two copies of the same room. `pick_segments` keeps the
+longest of overlapping runs, so the tutor does not see the talk twice, but the
+transcription is paid twice and the research transcript interleaves them.
+
+**Done since 2026-11-30:** `smoke-student-view`, `smoke-sim-author` and
+`smoke-analytics-chat-stream` sign in with the env's own Firebase key through
+`mint-test-teacher-token.sh`, like `smoke-group-talk`. They used dev's key and
+would 401 on test and prod (`smoke-student-view test` passes, 2026-12-10).
 
 ## What this does NOT change
 

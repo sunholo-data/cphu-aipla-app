@@ -18,6 +18,35 @@ Nothing has been designed or fixed yet. The follow-up actions at the end are
 > on a decision with JB), and two devices recording one group
 > (group-recording-coordination). Each row below carries its own status.
 
+> **Update 2026-12-10 (audit for the mission loop).** Every item from this
+> note and the sessions that followed it (26–30 Nov) is done, in a design doc
+> indexed in [v2.1.0-extension/SEQUENCE.md](design/aipla/v2.1.0-extension/SEQUENCE.md),
+> or waiting on a person:
+>
+> - **Done, released:** points 2, 3, 5, 6 (counted line, class summary), 7; the
+>   quota fix (600/300); the expired preview tab (`44c14e5b`); 1.1.160 M1;
+>   group-talk M0–M2 (`v0.1.118`); the activity sheet 1.1.165. The three smoke
+>   scripts that signed in with dev's key now use the env's own (2026-12-10).
+> - **Designed, for the loop:** sim restore across tabs →
+>   [1.1.160](design/aipla/v2.1.0-extension/sim-state-survives-close.md) M2–M5 ·
+>   per-group written synopsis →
+>   [1.1.163](design/aipla/v2.1.0-extension/live-group-synopsis.md) M2 · two
+>   devices recording one group →
+>   [1.1.83 group-recording-coordination](design/aipla/v1.1.0-feedback/group-recording-coordination.md) ·
+>   the 19 Nov cross-preview cause →
+>   [1.1.167](design/aipla/v2.1.0-extension/try-as-student-fixes.md) M0–M2 ·
+>   the tutor × activity grid → [1.1.166](design/aipla/v2.1.0-extension/tutor-comparison-view.md)
+>   M1 · reading the first real group-talk lesson (3 Dec) and the Danish plural →
+>   [group-talk-to-tutor](design/aipla/v2.1.0-extension/group-talk-to-tutor.md#left-for-the-mission-loop--2026-12-10)
+>   M2b, M2c.
+> - **Waiting on a person, not for the loop:** action 5 / group-talk M0a (JB:
+>   may any tutor be told a recording runs?) · action 7 / point 4, the tutor
+>   interjecting ([1.1.162](design/aipla/v2.1.0-extension/tutor-interjects.md),
+>   after 1.1.154's open question 1 with JB) · group-talk M3 (AR/JB).
+> - **Unverified:** talk-to-type during a recording (action 8) is unit-tested
+>   only; the 3 Dec lesson had a recording class, so M2b can check whether any
+>   group dictated.
+
 ## The feedback, as relayed
 
 1. Simulations can have text fields, but when we close the simulation and come

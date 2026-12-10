@@ -56,7 +56,13 @@ set -euo pipefail
 URL="${1:-${AIPLATFORM_API_URL:-https://aipla-v01-frontend-wgwhd7mspa-lz.a.run.app}}"
 URL="${URL%/}"
 PROXY="$URL/api/proxy"
-FIREBASE_WEB_API_KEY="${FIREBASE_WEB_API_KEY:-AIzaSyBKcyTUDafaqwohqEjmqlx2feCrCAWob5I}"
+# Which env the URL is, so the sign-in uses that env's OWN Firebase key: a
+# dev-project token is refused on test/prod with 401. SMOKE_ENV overrides.
+case "${SMOKE_ENV:-$URL}" in
+  test|*aipla-test.ku.dk*) SMOKE_ENV=test ;;
+  prod|*aipla.ku.dk*) SMOKE_ENV=prod ;;
+  *) SMOKE_ENV=dev ;;
+esac
 TEACHER_EMAIL="${TEST_TEACHER_EMAIL:-test-teacher@example.dk}"
 TEACHER_PASSWORD="${TEST_TEACHER_PASSWORD:-aipla-demo-1}"
 CLASS_ID="${SMOKE_CLASS_ID:-4f719d49dfa5}"
@@ -80,12 +86,9 @@ echo "class:   $CLASS_ID"
 echo
 
 # --- 1. Mint teacher Firebase token ---
-echo "[1] sign in as test-teacher (Firebase REST)"
-TEACHER_TOKEN="$(curl -sS -X POST \
-  "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$FIREBASE_WEB_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d "{\"email\":\"$TEACHER_EMAIL\",\"password\":\"$TEACHER_PASSWORD\",\"returnSecureToken\":true}" \
-  | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('idToken') or '')")"
+echo "[1] sign in as test-teacher ($SMOKE_ENV's Firebase key)"
+TEACHER_TOKEN="$(TEACHER_EMAIL="$TEACHER_EMAIL" TEACHER_PASSWORD="$TEACHER_PASSWORD" \
+  "$(dirname "$0")/mint-test-teacher-token.sh" "$SMOKE_ENV" 2>/dev/null | tail -1)"
 if [ -z "$TEACHER_TOKEN" ]; then
   echo "  FAIL: could not mint teacher token (bad creds?)" >&2
   exit 1
