@@ -158,6 +158,12 @@
     "emptyHint": "Begreberne for hele klassen vises her, når grupperne arbejder med en aktivitet, der har et begrebskort."
   },
   "ClassConceptGraph": {
+    "groupFilter": "Vis fremskridt for",
+    "allGroups": "Alle grupper",
+    "progressMatrix": "Fremskridt efter gruppe og begreb",
+    "groupColumn": "Gruppe",
+    "groupReport": "Åbn rapport og transskription for {group}",
+    "sharedConcepts": "Begreber på tværs af aktiviteter",
     "status_demonstrated": "forstået",
     "status_partial": "på vej",
     "status_not_yet": "ikke vist endnu",

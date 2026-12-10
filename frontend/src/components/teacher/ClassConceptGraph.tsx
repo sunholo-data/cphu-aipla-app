@@ -13,6 +13,7 @@
 // screen. They are different facts about a class: one is a gap in coverage, the
 // other a gap in understanding, and they call for opposite responses.
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { ConceptMapGraph, type ConceptGroupSpread } from "@/components/workspace/ConceptMapGraph";
@@ -40,6 +41,14 @@ interface Rollup {
   edges: { from: string; to: string }[];
 }
 
+const STATUS_COLORS = {
+  demonstrated: "bg-emerald-500",
+  partial: "bg-amber-400",
+  not_yet: "bg-slate-400",
+  notSeen: "bg-slate-200",
+};
+const LINK_CLASS = "text-primary underline underline-offset-2 hover:text-primary/80";
+
 const OVERRIDE_CHOICES: Status[] = ["demonstrated", "partial", "not_yet"];
 
 export function ClassConceptGraph({
@@ -57,6 +66,7 @@ export function ClassConceptGraph({
   const [rollup, setRollup] = useState<Rollup | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [selected, setSelected] = useState<string | null>(null);
+  const [groupFocus, setGroupFocus] = useState<{ classId: string; group: string } | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
@@ -120,18 +130,28 @@ export function ClassConceptGraph({
     );
   }
 
-  const total = rollup.classGroups.length || rollup.groups.length;
+  const groups = rollup.classGroups.length ? rollup.classGroups : rollup.groups;
+  const focusedGroup = groupFocus?.classId === classId && groups.includes(groupFocus.group)
+    ? groupFocus.group
+    : "";
+  const visibleGroups = focusedGroup ? [focusedGroup] : groups;
+  const sharedConcepts = rollup.concepts.filter((c) => c.activityIds.length > 1);
   const spread: Record<string, ConceptGroupSpread> = {};
   for (const c of rollup.concepts) {
-    const seen = Object.keys(c.byGroup).length;
-    spread[c.key] = {
+    const status = focusedGroup ? c.byGroup[focusedGroup] : undefined;
+    spread[c.key] = focusedGroup ? {
+      demonstrated: Number(status === "demonstrated"),
+      partial: Number(status === "partial"),
+      not_yet: Number(status === "not_yet"),
+      notSeen: Number(!status),
+    } : {
       demonstrated: c.counts.demonstrated,
       partial: c.counts.partial,
       not_yet: c.counts.not_yet,
       // A group the class has but that has no record for THIS concept. Derived
       // here rather than server-side because only the caller holds the class's
       // roster; the rollup deliberately reports what it can see.
-      notSeen: Math.max(0, total - seen),
+      notSeen: Math.max(0, groups.length - Object.keys(c.byGroup).length),
     };
   }
 
@@ -142,6 +162,20 @@ export function ClassConceptGraph({
       <p className="text-xs text-muted-foreground">
         {t("intro")}
       </p>
+
+      {groups.length > 0 && (
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          {t("groupFilter")}
+          <select
+            className="rounded-md border border-border bg-background px-2 py-1 text-sm"
+            value={focusedGroup}
+            onChange={(event) => setGroupFocus({ classId, group: event.target.value })}
+          >
+            <option value="">{t("allGroups")}</option>
+            {groups.map((group) => <option key={group} value={group}>{group}</option>)}
+          </select>
+        </label>
+      )}
 
       <div className="overflow-x-auto rounded-md border border-border bg-background p-2">
         <ConceptMapGraph
@@ -154,10 +188,10 @@ export function ClassConceptGraph({
       </div>
 
       <ul className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-        <Legend className="bg-emerald-500" label={statusLabel("demonstrated")} />
-        <Legend className="bg-amber-400" label={statusLabel("partial")} />
-        <Legend className="bg-slate-400" label={statusLabel("not_yet")} />
-        <Legend className="bg-slate-200" label={t("notSeen")} />
+        <Legend className={STATUS_COLORS.demonstrated} label={statusLabel("demonstrated")} />
+        <Legend className={STATUS_COLORS.partial} label={statusLabel("partial")} />
+        <Legend className={STATUS_COLORS.not_yet} label={statusLabel("not_yet")} />
+        <Legend className={STATUS_COLORS.notSeen} label={t("notSeen")} />
       </ul>
 
       {chosen ? (
@@ -166,32 +200,25 @@ export function ClassConceptGraph({
           <p className="mt-0.5 text-xs text-muted-foreground">
             {t("mappedIn", { n: chosen.activityIds.length })}
           </p>
+          <ActivityLinks activityIds={chosen.activityIds} classId={classId} />
           <ul className="mt-2 flex flex-col gap-2">
-            {rollup.classGroups.map((group) => {
+            {visibleGroups.map((group) => {
               const flags = chosen.flags.filter((f) => f.groupId === group);
               return (
                 <li key={group} className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex items-center gap-2">
-                    <span className="font-mono text-xs">{group}</span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <GroupReportLink group={group} />
                     <span className="text-xs text-muted-foreground">
                       {chosen.byGroup[group] ? statusLabel(chosen.byGroup[group]) : t("notSeen")}
                     </span>
-                    {flags.map((f) => (
-                      <span
-                        key={f.kind}
-                        data-testid={`flag-${group}-${f.kind}`}
-                        className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-900"
-                      >
-                        {t(`flag_${f.kind}` as MessageKey<"ClassConceptGraph">)}
-                      </span>
-                    ))}
+                    <EvidenceFlags flags={flags} />
                   </span>
                   <span className="flex gap-1">
                     {OVERRIDE_CHOICES.map((choice) => (
                       <button
                         key={choice}
                         type="button"
-                        disabled={saving !== null}
+                        disabled={saving !== null || !rollup.classGroups.includes(group)}
                         aria-label={t("setAria", { concept: chosen.concept, status: statusLabel(choice), group })}
                         onClick={() => void override(chosen.concept, group, choice)}
                         className="rounded border border-border px-1.5 py-0.5 text-[11px] hover:bg-accent disabled:opacity-50"
@@ -209,8 +236,106 @@ export function ClassConceptGraph({
           </p>
         </div>
       ) : null}
+
+      {visibleGroups.length > 0 && (
+        <div className="overflow-x-auto rounded-md border border-border">
+          <table className="w-full text-left text-xs">
+            <caption className="px-3 py-2 text-left text-sm font-medium">{t("progressMatrix")}</caption>
+            <thead className="bg-muted/50">
+              <tr>
+                <th scope="col" className="px-3 py-2">{t("groupColumn")}</th>
+                {rollup.concepts.map((concept) => (
+                  <th key={concept.key} scope="col" className="px-3 py-2">{concept.concept}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {visibleGroups.map((group) => (
+                <tr key={group} className="border-t border-border">
+                  <th scope="row" className="px-3 py-2 align-top font-normal">
+                    <GroupReportLink group={group} />
+                  </th>
+                  {rollup.concepts.map((concept) => {
+                    const status = concept.byGroup[group];
+                    const flags = concept.flags.filter((flag) => flag.groupId === group);
+                    return (
+                      <td key={concept.key} className="min-w-28 px-3 py-2 align-top">
+                        <span className="flex items-baseline gap-1.5">
+                          <span className={`size-2 shrink-0 rounded-sm ${STATUS_COLORS[status ?? "notSeen"]}`} aria-hidden="true" />
+                          {status ? statusLabel(status) : t("notSeen")}
+                        </span>
+                        {flags.length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            <EvidenceFlags flags={flags} />
+                          </div>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {sharedConcepts.length > 0 && (
+        <section className="rounded-md border border-border p-3 text-sm">
+          <h3 className="font-medium">{t("sharedConcepts")}</h3>
+          <ul className="mt-2 flex flex-col gap-2">
+            {sharedConcepts.map((concept) => (
+              <li key={concept.key} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span>{concept.concept}</span>
+                <ActivityLinks activityIds={concept.activityIds} classId={classId} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
+}
+
+function GroupReportLink({ group }: { group: string }) {
+  const t = useT("ClassConceptGraph");
+  return (
+    <Link
+      href={`/teacher/reports/groups/${encodeURIComponent(group)}`}
+      aria-label={t("groupReport", { group })}
+      className={`font-mono text-xs ${LINK_CLASS}`}
+    >
+      {group}
+    </Link>
+  );
+}
+
+function ActivityLinks({ activityIds, classId }: { activityIds: string[]; classId: string }) {
+  return (
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+      {activityIds.map((id) => (
+        <li key={id}>
+          <Link
+            href={`/teacher/activities/${encodeURIComponent(id)}?classId=${encodeURIComponent(classId)}`}
+            className={LINK_CLASS}
+          >
+            {id}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function EvidenceFlags({ flags }: { flags: RollupConcept["flags"] }) {
+  const t = useT("ClassConceptGraph");
+  return flags.map(({ kind }) => (
+    <span
+      key={kind}
+      className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-900"
+    >
+      {t(`flag_${kind}`)}
+    </span>
+  ));
 }
 
 function Legend({ className, label }: { className: string; label: string }) {
