@@ -19,6 +19,8 @@ Root causes verified in `aipla-prod-2026` (class `ff11a4711c72`, 2026-12-03):
   - Update `_PROMPT` to return empty string on silence/unintelligible room noise (fixes `seq=44` hallucination) and include `AIPLA` in vocabulary.
   - Add a repetition-loop detector + single retry, and derive `duration_ms` from WAV length when available (fixes sleep-inflated `durationMs` on `seq=51`).
   - **Re-transcribe `wide-seal-54`** (all 52 raw `.wav` files are intact in GCS) and any looped segments in `ff11a4711c72`.
+    ⚠️ **Export the current transcripts first** (added 2026-12-10). Since v0.1.118 the Accountable Talk tutor reads the live transcript: on 3 Dec, 26 tutor turns in `ff11a4711c72` had these exact transcripts in their prompt (`group_talk_injected=true` in `chat_turns`). Re-transcribing overwrites `recordings.transcript`, the only record of what the tutor saw, which [group-talk-to-tutor](design/aipla/v2.1.0-extension/group-talk-to-tutor.md) M2b needs. Keep a copy of the old transcript fields beside the new ones.
+    Follow-up (M2b): once the loop detector exists, `pick_segments` in `backend/adk/group_talk_context.py` should drop a flagged segment so a loop never reaches the tutor.
 
 ### 1.2 One-Click Simulation Trial & Claude Code Import Flow
 Teachers find in-app sim authoring slow and prefer building in Claude Code and importing — then hit a 5-step wall before they can test the sim with a tutor.
