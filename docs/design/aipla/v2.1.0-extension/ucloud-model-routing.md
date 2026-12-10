@@ -20,9 +20,11 @@ Behaviour today is unchanged: every purpose still names the same Gemini model as
 
 The loop must **not** attempt these; it stops at M1 until they are done.
 
-1. **Credits → API key.** Access was granted (notes 2026-11-19) but the API cannot be called yet. JB got the approval. Key generated under the **AIPLA project**, not a personal workspace (runbook §1).
+0. **JB adds M to the UCloud project, as Admin.** The grant sits in JB's project; nobody else can use it until invited (runbook §0, from the UCloud docs 2026-11-26). Not known to be done as of 2026-12-10.
+1. **Credits → API key.** Access was granted (notes 2026-11-19) but the API cannot be called yet. JB got the approval. Key generated under the **AIPLA project**, not a personal workspace (runbook §1). If **Generate API key** is greyed out, the grant has no inference credits and they are applied for separately (runbook §0).
 2. **Key into `backend/.env` locally and into Secret Manager per env** (runbook §4). Never printed, never committed. `printf … --data-file=-` only.
-3. **The six questions for SDU** (runbook, last section). Question 1, *permitted use for upper-secondary pupils and whether a DPA is needed*, **gates every purpose that carries student text** (M3b).
+3. **The nine questions for SDU** (runbook, "Questions for SDU"). Question 1, *permitted use for upper-secondary pupils and whether a DPA is needed*, **gates every purpose that carries student text** (M3b). Question 8, *is a key tied to the person or the project*, must be answered before M2 puts a key on prod.
+4. **Check what was actually granted** against the sizing in the runbook ("What the application was sized on") and correct that section. If compute (core-hours, GPU-hours) was granted, decide whether a B200 slice answers open question 1 of the [local-model test plan (1.1.143)](../v1.1.0-feedback/local-model-test-plan.md). That is M's decision, not a milestone here.
 
 ## Milestones
 
@@ -81,7 +83,7 @@ Each step is a `purposes:` edit in `models.yaml` (or a per-env `<PURPOSE>_MODEL`
 
 ### M6 — Curriculum retrieval in Denmark · research-gated
 
-Needs our own embeddings and index. First ask SDU whether they serve an embedding model (add as question 7). Then this becomes an option-C milestone of [1.1.158](hosting-off-google-options.md), not work here.
+Needs our own embeddings and index. First ask SDU whether they serve an embedding model (question 7 in the runbook). Then this becomes an option-C milestone of [1.1.158](hosting-off-google-options.md), not work here.
 
 ### M7 — Scanned PDFs on the UCloud route · blocked on M1
 

@@ -87,6 +87,9 @@ where latency does not matter.
 ## Open questions
 
 1. **(M)** Which host and GPU exactly, and who can run jobs on it: M, AD, or the UCPH admins?
+   A candidate since the UCloud grant (2026-11): a `gpu-nvidia-b200` slice in JB's UCloud
+   project, if compute was granted — see the sizing in the
+   [UCloud runbook](../../../ops/runbooks/ucloud-ai.md). Undecided.
 2. **(JB)** Does a local-model path change the Firebase-DPA fallback story (AI suggestion 2)?
    If legal says no to the interim agreement, "student text never leaves UCPH" is the strongest
    answer, and this plan is its evidence.

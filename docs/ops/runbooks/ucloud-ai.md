@@ -34,6 +34,35 @@ Unset, or still the Terraform placeholder → the provider is **off**:
 `/api/models` hides its models (the picker shows no UCloud group) and
 `resolve_model` raises, naming the missing variable.
 
+## 0. Get into the project (JB does this once per person)
+
+The grant was made to **JB's UCloud project** (notes 2026-11-19), so nobody else
+can use it until JB adds them. From the UCloud docs, read 2026-11-26
+([Manage Projects](https://docs.cloud.sdu.dk/guide/project-management.html),
+[roles](https://docs.cloud.sdu.dk/guide/project-overview.html)):
+
+1. **JB:** select the project in the project selector (top right) → **Project**
+   in the left menu → **Members** panel → **Invite**. Either copy the invite
+   link (valid 30 days by default; its settings choose the role people join
+   with) or invite by UCloud username (the invitee finds theirs under the avatar
+   at the bottom of the left menu).
+2. **JB:** set the role to **Admin**, not the default User. An Admin "has the
+   same privileges and tasks as the PI", so M can add AD later and reach drives
+   without going back to JB. A plain User sees only their own project folder
+   until a group is given permission on a drive.
+3. **The invitee:** open the link while logged in with a KU ID, then switch to
+   the project in the project selector.
+
+The docs do **not** say how a username invitation is accepted, which role may
+generate an inference key, or whether a key belongs to the person or the
+project. The invite link and the Admin role avoid the first two; the third is
+question 8 below.
+
+If **Generate API key** is greyed out after joining, the project has no
+inference credits: the project allocations page lists only compute, storage,
+public IP and licences, and credits are requested separately through **Apply
+for access** at the bottom of the AI portal.
+
 ## 1. Get the key (once credits land)
 
 1. In UCloud, switch to the **AIPLA project**, not *My workspace*. A key under a
@@ -197,3 +226,48 @@ skill on any environment enables them (checked 2026-10-26).
 4. Prompt **logging and retention** on their side.
 5. Can **reasoning** be turned off or down per request (`reasoning_effort`)?
 6. Availability: any SLA, and is there a status page?
+7. Do they serve an **embedding model**? (Gates 1.1.173 M6, curriculum retrieval
+   in Denmark.)
+8. Is an inference API key tied to the **person** who generated it or to the
+   **project**? If to the person, it stops working when they leave the project,
+   and the key on prod must not be one person's.
+9. Does JB's grant include **inference credits**, or only compute and storage?
+   And which project role may generate a key?
+
+## What the application was sized on
+
+Worked out 2026-10-29 and 2026-11-12 for the grant application, and until
+2026-12-10 recorded only in session transcripts. **These are the figures that
+were advised, not a record of what was submitted or granted** — check the grant
+in UCloud (Project → Allocations) and correct this section.
+
+Basis, from prod on Gemini (Sept–Oct 2026): a tutor turn is about 11k tokens in
+and 200 out. For GLM, output ×5 (it reasons by default) and input +50% (tool-call
+round trips). One class lesson (~10 groups × 30 turns, plus reports) is roughly
+**7M tokens in, 0.5M out**.
+
+| | Six months (to 2027-04-30) | Two years (the period applied for) |
+|---|---|---|
+| Inference, input tokens | ~500M | ~2,000M |
+| Inference, output tokens | ~50M | ~200M |
+| `cpu-amd-zen5`, core-hours | 500 | 2,000 |
+| `gpu-nvidia-b200`, GPU-hours | 50 | 200 |
+| storage, GB | 250 | 500 |
+| public-ip | 0 | 0 |
+
+- **Tokens, six months:** 30M/5M testing and benchmarks; 70M/5M demos, school
+  visit and teacher training; 340M/25M March teaching (a guess: 6 teachers × 2
+  classes × 4 lessons). Two years is ×4, assuming one teaching block of that
+  size per semester.
+- **Compute:** one round of open-model benchmarking (~10 sessions × 6 h on two
+  sevenths of a B200, plus a few full-card runs), ×4 for a round per semester.
+  Units: 1 core-hour = one vCPU for an hour; the smallest GPU slice
+  (`b200-1-mig.1g`) costs 1/7 GPU-hour per hour.
+- **Storage** is a quota held, not used up, so it is ×2, not ×4.
+- **Not included:** batch inference on our own GPU (rubric scoring over logs,
+  say), and hosting AIPLA itself on UCloud (~26,000 core-hours per six months
+  for an always-on app; a 1.1.158 decision).
+
+If compute was granted, a B200 slice is a candidate answer to open question 1 of
+the [local-model test plan (1.1.143)](../../design/aipla/v1.1.0-feedback/local-model-test-plan.md):
+KU login, in Denmark. Nobody has decided that.
