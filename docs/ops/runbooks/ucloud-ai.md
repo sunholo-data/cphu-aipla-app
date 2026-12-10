@@ -17,6 +17,7 @@ GPU we run ourselves.
 | Code | ✅ `ucloud/` route in `resolve_model` (tutor turns) and `llm.generate` (every other call, by purpose); registry entries, prices, hidden picker group, smoke test |
 | Verified | ✅ the whole path (raw stream + one ADK turn with a tool call) against `glm-5.3-flash` served by a *different* OpenAI-compatible host (local Ollama). **Not yet against SDU itself** |
 | Deploys | ❌ no env has the secret mounted. Steps 4–5 below |
+| Plan | the remaining work as buildable milestones (M1–M7, which are blocked on the key, and which can be built now): [1.1.173 ucloud-model-routing.md](../../design/aipla/v2.1.0-extension/ucloud-model-routing.md) |
 
 ## How it is wired
 
