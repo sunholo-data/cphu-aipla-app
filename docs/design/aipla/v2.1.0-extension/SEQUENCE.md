@@ -3,7 +3,7 @@
 **Last verified against code/releases:** 2026-12-10 (`dev` = `83d117ec`, `test` = `v0.1.121`, `prod` = `v0.1.120` + `clipboard-write` frontend hotfix)
 **Parent index:** [../SEQUENCE.md](../SEQUENCE.md) · **Extension plan:** [plan-2026-09-to-2027-04.md](plan-2026-09-to-2027-04.md) · **Phased roadmap:** [../../../notes-2026-12-10-roadmap.md](../../../notes-2026-12-10-roadmap.md)
 
-This file is the authoritative index for all **43 design docs** under `docs/design/aipla/v2.1.0-extension/` (including `identity/`) and the active open backlog from classroom feedback through **2026-12-10**. Earlier pilot/feedback docs remain indexed in [../v1.1.0-feedback/SEQUENCE.md](../v1.1.0-feedback/SEQUENCE.md).
+This file is the authoritative index for all **44 design docs** under `docs/design/aipla/v2.1.0-extension/` (including `identity/`) and the active open backlog from classroom feedback through **2026-12-10**. Earlier pilot/feedback docs remain indexed in [../v1.1.0-feedback/SEQUENCE.md](../v1.1.0-feedback/SEQUENCE.md).
 
 ---
 
