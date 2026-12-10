@@ -158,6 +158,12 @@
     "emptyHint": "Concepts across the class will show here once groups work on an activity with a concept map."
   },
   "ClassConceptGraph": {
+    "groupFilter": "Show progress for",
+    "allGroups": "All groups",
+    "progressMatrix": "Progress by group and concept",
+    "groupColumn": "Group",
+    "groupReport": "Open report and transcript for {group}",
+    "sharedConcepts": "Concepts shared across activities",
     "status_demonstrated": "understood",
     "status_partial": "on the way",
     "status_not_yet": "not shown yet",
