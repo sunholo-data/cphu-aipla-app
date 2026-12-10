@@ -21,6 +21,8 @@ import { useIsResearcher } from "@/hooks/useIsResearcher";
 import { fetchWithTeacherAuth } from "@/lib/apiClient";
 import ModelSelector from "@/components/skill/ModelSelector";
 import { LoadError } from "@/components/ui/load-error";
+import { NarratedProgress } from "@/components/ui/NarratedProgress";
+import { NarratedProgressError, readNarratedProgress, type ProgressStage } from "@/lib/narratedProgress";
 import { useT } from "@/i18n";
 
 interface LensConfig {
@@ -222,24 +224,30 @@ function ExperimentBox({ lenses }: { lenses: LensConfig[] }) {
   const [sessionId, setSessionId] = useState("");
   const [lens, setLens] = useState("maps");
   const [running, setRunning] = useState(false);
+  const [stages, setStages] = useState<ProgressStage[]>([]);
   const [result, setResult] = useState<RubricScore | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const run = async () => {
     setRunning(true);
+    setStages([]);
     setResult(null);
     setError(null);
     try {
-      const res = await fetchWithTeacherAuth("/api/proxy/api/research/rubric-score", {
+      const res = await fetchWithTeacherAuth("/api/proxy/api/research/rubric-score?stream=1", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sessionId: sessionId.trim(), lens }),
       });
-      if (res.status === 404) throw new Error(t("sessionNotFound"));
-      if (!res.ok) throw new Error(t("scoringFailedStatus", { status: res.status }));
-      setResult((await res.json()) as RubricScore);
+      setResult(await readNarratedProgress<RubricScore>(res, (stage) => {
+        setStages((previous) => [...previous, stage]);
+      }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("scoringFailed"));
+      if (e instanceof NarratedProgressError) {
+        setError(e.status === 404 ? t("sessionNotFound") : t("scoringFailedStatus", { status: e.status }));
+      } else {
+        setError(t("scoringFailed"));
+      }
     } finally {
       setRunning(false);
     }
@@ -282,7 +290,8 @@ function ExperimentBox({ lenses }: { lenses: LensConfig[] }) {
         </button>
       </div>
 
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {running ? <NarratedProgress stages={stages} /> : null}
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
 
       {result ? (
         <div data-testid="lens-experiment-result" className="flex flex-col gap-1.5 text-sm">

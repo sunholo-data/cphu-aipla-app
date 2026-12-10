@@ -30,13 +30,16 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from config.models import analysis_model, provider_for_api_name
 from db.firestore import get_document, query_documents, set_document
 from reports.session_summary import SessionSummary, SessionTurn
+
+if TYPE_CHECKING:
+    from protocols.narrated_progress import ProgressReporter
 
 logger = logging.getLogger(__name__)
 
@@ -615,13 +618,17 @@ def _abstain(summary: SessionSummary, config: LensConfig, partition: EvidencePar
     )
 
 
-async def score_session_summary(summary: SessionSummary, lens_id: str) -> RubricResult:
+async def score_session_summary(
+    summary: SessionSummary, lens_id: str, *, progress: ProgressReporter | None = None
+) -> RubricResult:
     """Score one session with one lens — abstaining, never fabricating.
 
     Post-hoc only. Abstains (with the reason) when the lens is disabled, the
     activity has no ≥{MIN_ANCHORS}-anchor pack, or the partition holds no
     student-initiated evidence.
     """
+    if progress is not None:
+        progress("preparingRubricEvidence", turns=len(summary.conversation))
     config = get_lens_config(lens_id)
     partition = partition_evidence(summary.conversation)
 
@@ -674,6 +681,8 @@ async def score_session_summary(summary: SessionSummary, lens_id: str) -> Rubric
     if doc_block:
         prompt = doc_block + "\n\n" + prompt
 
+    if progress is not None:
+        progress("scoringRubric")
     if evidence.image_parts:
         raw = await _call_judge_model(prompt, config.model, images=evidence.image_parts)
     else:
@@ -709,7 +718,9 @@ def _record_run(result: RubricResult, group_id: str | None) -> None:
         logger.warning("rubric: run record failed (suppressed): %s", exc)
 
 
-async def score_session(session_id: str, lens_id: str) -> RubricResult | None:
+async def score_session(
+    session_id: str, lens_id: str, *, progress: ProgressReporter | None = None
+) -> RubricResult | None:
     """Resolve a captured session, score it, and record the run — the CLI /
     route / backfill entry. ``None`` when the session can't be resolved."""
     from reports.session_summary import resolve_session_summary
@@ -717,7 +728,8 @@ async def score_session(session_id: str, lens_id: str) -> RubricResult | None:
     summary = await resolve_session_summary(session_id)
     if summary is None:
         return None
-    result = await score_session_summary(summary, lens_id)
+    options = {"progress": progress} if progress is not None else {}
+    result = await score_session_summary(summary, lens_id, **options)
     _record_run(result, summary.group_code)
     return result
 
@@ -752,7 +764,7 @@ def resolve_target(target: str) -> list[str]:
     return [t]
 
 
-async def score_target(target: str, lens_id: str) -> RubricResult | None:
+async def score_target(target: str, lens_id: str, *, progress: ProgressReporter | None = None) -> RubricResult | None:
     """Score the LATEST session for a target (group code or session id).
 
     ``None`` when a group code has no sessions or a session id won't resolve.
@@ -761,7 +773,8 @@ async def score_target(target: str, lens_id: str) -> RubricResult | None:
     session_ids = resolve_target(target)
     if not session_ids:
         return None
-    return await score_session(session_ids[0], lens_id)
+    options = {"progress": progress} if progress is not None else {}
+    return await score_session(session_ids[0], lens_id, **options)
 
 
 async def backfill_group(group_code: str, lens_id: str, *, limit: int | None = None) -> list[RubricResult]:

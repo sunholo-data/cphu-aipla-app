@@ -1,4 +1,10 @@
 {
+  "NarratedProgress": {
+    "starting": "Starter forespørgslen…",
+    "readingTranscript": "Læser samtaleudskriften",
+    "preparingRubricEvidence": "Forbereder grundlaget for rubrikvurderingen ({turns, plural, one {# samtaletur} other {# samtaleture}})",
+    "scoringRubric": "Vurderer ud fra rubrikken"
+  },
   "KpiCard": {
     "definitionAria": "Definition: {definition}",
     "showData": "Vis data"

@@ -12,6 +12,7 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from analytics.rubric_runs import list_rubric_runs
@@ -28,6 +29,7 @@ from analytics.session_rubric import (
 from auth.firebase_auth import User, get_current_user
 from config.models import model_api_names
 from db.firestore import get_document, set_document
+from protocols.narrated_progress import ProgressReporter, stream_progress
 
 log = logging.getLogger(__name__)
 
@@ -69,11 +71,12 @@ class RubricScoreBody(BaseModel):
         return (self.rubric or self.lens or "").strip()
 
 
-@router.post("/rubric-score")
+@router.post("/rubric-score", response_model=dict[str, Any])
 async def rubric_score(
     body: RubricScoreBody,
     user: User = Depends(get_current_user),  # noqa: B008
-) -> dict[str, Any]:
+    stream: bool = False,
+) -> dict[str, Any] | StreamingResponse:
     """Run one lens over one captured session; returns the profile (or a
     reasoned abstain) + the evidence partition, provenance-stamped.
 
@@ -90,14 +93,21 @@ async def rubric_score(
         get_lens_config(lens)
     except KeyError:
         raise HTTPException(status_code=400, detail=f"unknown rubric {lens!r}") from None
-    result = await score_target(target, lens)
-    if result is None:
-        # Distinguish "valid group code, no sessions yet" from a bad session id.
-        if resolve_target(target) == []:
-            raise HTTPException(status_code=404, detail=f"no sessions found for group {target!r}")
-        raise HTTPException(status_code=404, detail="session not found")
-    log.info("research: rubric-score target=%s rubric=%s by=%s", target, lens, user.uid)
-    return result.model_dump(by_alias=True)
+
+    async def run(progress: ProgressReporter | None = None) -> dict[str, Any]:
+        options = {"progress": progress} if progress is not None else {}
+        result = await score_target(target, lens, **options)
+        if result is None:
+            # Distinguish "valid group code, no sessions yet" from a bad session id.
+            if resolve_target(target) == []:
+                raise HTTPException(status_code=404, detail=f"no sessions found for group {target!r}")
+            raise HTTPException(status_code=404, detail="session not found")
+        log.info("research: rubric-score target=%s rubric=%s by=%s", target, lens, user.uid)
+        return result.model_dump(by_alias=True)
+
+    if stream:
+        return stream_progress(run, initial_stage="readingTranscript")
+    return await run()
 
 
 # --- anchor-pack lint (M1 — `aiplatform rubric anchors validate`) ---
