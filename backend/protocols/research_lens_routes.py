@@ -93,6 +93,7 @@ async def rubric_score(
         get_lens_config(lens)
     except KeyError:
         raise HTTPException(status_code=400, detail=f"unknown rubric {lens!r}") from None
+
     async def run(progress: ProgressReporter | None = None) -> dict[str, Any]:
         options = {"progress": progress} if progress is not None else {}
         result = await score_target(target, lens, **options)

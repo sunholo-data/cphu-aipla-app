@@ -764,9 +764,7 @@ def resolve_target(target: str) -> list[str]:
     return [t]
 
 
-async def score_target(
-    target: str, lens_id: str, *, progress: ProgressReporter | None = None
-) -> RubricResult | None:
+async def score_target(target: str, lens_id: str, *, progress: ProgressReporter | None = None) -> RubricResult | None:
     """Score the LATEST session for a target (group code or session id).
 
     ``None`` when a group code has no sessions or a session id won't resolve.
