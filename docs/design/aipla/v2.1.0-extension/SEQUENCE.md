@@ -3,7 +3,7 @@
 **Last verified against code/releases:** 2026-12-10 (`dev` = `83d117ec`, `test` = `v0.1.121`, `prod` = `v0.1.120` + `clipboard-write` frontend hotfix)
 **Parent index:** [../SEQUENCE.md](../SEQUENCE.md) · **Extension plan:** [plan-2026-09-to-2027-04.md](plan-2026-09-to-2027-04.md) · **Phased roadmap:** [../../../notes-2026-12-10-roadmap.md](../../../notes-2026-12-10-roadmap.md)
 
-This file is the authoritative index for all **42 design docs** under `docs/design/aipla/v2.1.0-extension/` (including `identity/`) and the active open backlog from classroom feedback through **2026-12-10**. Earlier pilot/feedback docs remain indexed in [../v1.1.0-feedback/SEQUENCE.md](../v1.1.0-feedback/SEQUENCE.md).
+This file is the authoritative index for all **43 design docs** under `docs/design/aipla/v2.1.0-extension/` (including `identity/`) and the active open backlog from classroom feedback through **2026-12-10**. Earlier pilot/feedback docs remain indexed in [../v1.1.0-feedback/SEQUENCE.md](../v1.1.0-feedback/SEQUENCE.md).
 
 ---
 
@@ -42,6 +42,7 @@ This file is the authoritative index for all **42 design docs** under `docs/desi
 
 | ID | Doc | Status | Est | Notes |
 |---|---|---|---|---|
+| 1.1.180 | [october-log-review-leftovers.md](october-log-review-leftovers.md) | **PROPOSED 2026-12-10** | ~3d | From the 2026-10-29 prod log review. Buildable: M1 (P2) tutor always rephrases its own question, no repeated deflection; M2a deflection-loop count (M2b live-view reason only if it recurs); M4 (P2) tutor keeps the student's sim measurement; M5 Try-as-student note in guide t1; M6 Danish spelling baseline. M3 diagnostic self-rating as data **needs JB/AR**. |
 | 1.1.115 | [sim-verify-mcp.md](sim-verify-mcp.md) | **PROPOSED 2026-09-14** | ~1.5d | Public `verify_sim` MCP tool on `/api/mcp` (internal sim-verify service already shipped via `in-app-sim-authoring`). |
 | 1.1.144 | [concept-assessment.md](concept-assessment.md) | **OPEN (design)** | — | Concept assessment scale & `assess_concept` tool. |
 | 1.1.156 | [tutor-points-at-the-screen.md](tutor-points-at-the-screen.md) | **DESIGNED 2026-10-22, not started** | ~3d | `point_at(target, note)` highlight overlay for workbench elements and sims. |
