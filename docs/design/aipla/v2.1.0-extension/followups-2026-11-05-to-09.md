@@ -210,6 +210,16 @@ From the 5 Nov reconcile, after #170 merged:
 
   The mechanism is generic; the literals are not.
 
+- **Two December entries in [docs/upstream-feedback.md](../../../upstream-feedback.md)**
+  (added 2026-12-08):
+  - **53, the Agent Engine `sessionUser` role:** ported as
+    [platform-source#243](https://github.com/sunholo-data/platform-source/pull/243),
+    still **open** on 2026-12-10. Nothing to build here; it waits on review
+    upstream. The upstream bootstrap SAs still lack the role, which is M's to raise.
+  - **54, a sim's card moment erased by its next push** (`6b96c013`, in
+    v0.1.119): **not ported.** Upstream's route has been re-architected, so this
+    needs authoring against `compose_instruction_providers`, not a copy.
+
 A loop can prepare these and open PRs on `platform-source` with `make port-up`.
 **Merging there is M's call** (it feeds the public template and other forks).
 Update `UPSTREAM_PINNED` in `.template-fork-target` and log each port in

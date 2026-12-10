@@ -558,6 +558,10 @@ Built there, not here. Nothing below ships before it.
   tutor-docs`, `make check-tutor-docs`.
 - **No YAML gets a block in this commit.** A second commit adds the confirmed
   values.
+- Correct the stale comments found 2026-12-08: `protocols/proactive_routes.py`
+  `:264-266` and `:427` still say "90s cooldown" (the constant is 30), and
+  `skills/routes.py:101-104` says the frontend reads `proactiveEventReactive`
+  before calling the gate (nothing does).
 
 ### M2 — every proactive turn names its trigger (~0.5d)
 
@@ -567,7 +571,10 @@ runs an interjecting approach unlogged (decision 4).
 
 ### M3 — the tick: idle and stuck (~1d)
 
-`useInterjectionTick`; the shared *stuck* predicate; `touch_work(…, "talk")`;
+`useInterjectionTick`; the shared *stuck* predicate; `touch_work(…, "talk")`
+(the 2026-12-10 addendum on [1.1.161](live-status-counts-workbench-work.md)
+proposes `touch_work("recording")` from `recording_routes.py` as a ~30 min fix;
+if that lands first, reuse its kind rather than adding a second);
 `composing` on the presence heartbeat; idle's re-arm; `nextCheckSeconds`.
 
 ### M4 — group talk (~1d, after JB confirms decision 4)
