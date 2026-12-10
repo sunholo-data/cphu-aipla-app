@@ -48,6 +48,34 @@ def _resolve(uids: set[str], pick: Callable[[Any], str | None], *, what: str) ->
             value = (pick(record) or "").strip()
             if value:
                 out[record.uid] = value
+
+    # Fallback for OIDC-only teachers (`oidc_...`) who have no Firebase Auth
+    # record: resolve `name` / `email` from Firestore `identity_links`.
+    remaining = sorted(clean - set(out.keys()))
+    if remaining:
+        try:
+            from db.firestore import query_documents
+
+            for uid in remaining:
+                links = query_documents("identity_links", filters=[("actorUid", "==", uid)], limit=1)
+                if not links:
+                    continue
+                link = links[0]
+                fake_record = type(
+                    "_OidcRecord",
+                    (),
+                    {
+                        "uid": uid,
+                        "display_name": link.get("name") or "",
+                        "email": link.get("email") or "",
+                    },
+                )()
+                value = (pick(fake_record) or "").strip()
+                if value:
+                    out[uid] = value
+        except Exception as exc:
+            log.warning("%s: identity_links fallback failed: %s", what, exc)
+
     return out
 
 

@@ -9,13 +9,14 @@ import {
   signInWithGoogleRedirect,
 } from "@/lib/firebase";
 import { BRANDING } from "@/lib/branding";
-import { isOidcEnabled } from "@/lib/oidcClient";
+import { isOidcEnabled, isOidcOnlyMode } from "@/lib/oidcClient";
 import { useT, type Translate } from "@/i18n";
 
 export default function TeacherSignInPage() {
   const router = useRouter();
   const t = useT("TeacherSignInPage");
   const oidcEnabled = isOidcEnabled();
+  const oidcOnly = isOidcOnlyMode();
   const [mode, setMode] = useState<"choose" | "email">("choose");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -99,7 +100,7 @@ export default function TeacherSignInPage() {
         <p className="text-sm text-muted-foreground">{t("intro")}</p>
       </div>
 
-      {mode === "choose" ? (
+      {mode === "choose" || oidcOnly ? (
         <div className="flex w-full flex-col gap-3">
           {oidcEnabled ? (
             <a
@@ -109,22 +110,26 @@ export default function TeacherSignInPage() {
               {t("withOidc")}
             </a>
           ) : null}
-          <button
-            type="button"
-            onClick={() => void handleGoogle()}
-            disabled={busy}
-            className="flex w-full items-center justify-center gap-2 rounded border border-border bg-background px-4 py-2.5 text-sm font-medium shadow-sm hover:bg-accent disabled:opacity-60"
-          >
-            {busy ? t("signingIn") : <><GoogleMark /> {t("withGoogle")}</>}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("email")}
-            disabled={busy}
-            className="flex w-full items-center justify-center gap-2 rounded border border-border bg-background px-4 py-2.5 text-sm font-medium shadow-sm hover:bg-accent disabled:opacity-60"
-          >
-            {t("withEmail")}
-          </button>
+          {!oidcOnly ? (
+            <>
+              <button
+                type="button"
+                onClick={() => void handleGoogle()}
+                disabled={busy}
+                className="flex w-full items-center justify-center gap-2 rounded border border-border bg-background px-4 py-2.5 text-sm font-medium shadow-sm hover:bg-accent disabled:opacity-60"
+              >
+                {busy ? t("signingIn") : <><GoogleMark /> {t("withGoogle")}</>}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("email")}
+                disabled={busy}
+                className="flex w-full items-center justify-center gap-2 rounded border border-border bg-background px-4 py-2.5 text-sm font-medium shadow-sm hover:bg-accent disabled:opacity-60"
+              >
+                {t("withEmail")}
+              </button>
+            </>
+          ) : null}
         </div>
       ) : (
         <form className="flex w-full flex-col gap-3 text-left" onSubmit={(ev) => void handleEmail(ev)}>

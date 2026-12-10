@@ -37,9 +37,11 @@ ARG NEXT_PUBLIC_CONCEPT_MAP
 ARG NEXT_PUBLIC_AIPLA_HELP
 # Sim workshop (/teacher/sims, in-app-sim-authoring). '1' on the dev trigger only.
 ARG NEXT_PUBLIC_SIM_WORKSHOP
-# OIDC coexistence mode (ID-5 / ID-6): 'true' on dev to show "Log ind med AIPLA / KU"
+# OIDC coexistence mode (ID-5 / ID-6): 'true' on dev/test to show "Log ind med AIPLA / KU"
 # and check /api/oidc/session alongside Firebase Auth.
 ARG NEXT_PUBLIC_OIDC_ENABLED
+# Post-migration cutover: 'true' hides legacy Firebase Google & Email buttons.
+ARG NEXT_PUBLIC_OIDC_ONLY
 ARG MAILGUN_WEBHOOK_SECRET
 
 ENV NEXT_PUBLIC_FIREBASE_API_KEY=$NEXT_PUBLIC_FIREBASE_API_KEY
@@ -58,6 +60,7 @@ ENV NEXT_PUBLIC_CONCEPT_MAP=$NEXT_PUBLIC_CONCEPT_MAP
 ENV NEXT_PUBLIC_AIPLA_HELP=$NEXT_PUBLIC_AIPLA_HELP
 ENV NEXT_PUBLIC_SIM_WORKSHOP=$NEXT_PUBLIC_SIM_WORKSHOP
 ENV NEXT_PUBLIC_OIDC_ENABLED=$NEXT_PUBLIC_OIDC_ENABLED
+ENV NEXT_PUBLIC_OIDC_ONLY=$NEXT_PUBLIC_OIDC_ONLY
 ENV MAILGUN_WEBHOOK_SECRET=$MAILGUN_WEBHOOK_SECRET
 
 COPY package*.json ./

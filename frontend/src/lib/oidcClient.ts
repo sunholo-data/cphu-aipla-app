@@ -19,6 +19,14 @@ export function isOidcEnabled(): boolean {
   return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
 }
 
+/** When true (post-migration cutover), hide legacy Firebase Google & Email buttons
+ * on `/teacher/sign-in` so teachers sign in exclusively through `auth-server`. */
+export function isOidcOnlyMode(): boolean {
+  if (!isOidcEnabled()) return false;
+  const raw = (process.env.NEXT_PUBLIC_OIDC_ONLY ?? "").trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
+}
+
 /** Convert an OIDC BFF profile into the User shape expected by AuthContext / useTeacherAuth. */
 export function oidcProfileToUser(profile: OidcSessionUser): User {
   return {

@@ -66,6 +66,20 @@ substitutions:
   # instance of that rule and the first one not discovered in production.
   _PROGRAMME_ADMIN_MAX_CAP_USD: '50'
   _PROGRAMME_ADMIN_EMAIL_DOMAINS: ''
+  # OIDC coexistence & Scaleway TEM (ID-5 / ID-6) — twin of cloudbuild.yaml.
+  # Empty by default so prod stays Firebase-only until prod.tfvars opts in.
+  _OIDC_ENABLED: ''
+  _OIDC_ONLY: ''
+  _AUTH_ISSUER: ''
+  _AUTH_CLIENT_ID: ''
+  _AUTH_CLIENT_SECRET_REF: ''
+  _AUTH_HOOK_SECRET_REF: ''
+  _APP_ORIGIN: ''
+  _SCW_TEM_PROJECT_ID: ''
+  _MAIL_API_KEY_REF: ''
+  _MAIL_FROM_EMAIL: ''
+  _MAIL_REPLY_TO: ''
+  _MAIL_ENV: ''
 
 tags: ['${_TARGET_PROJECT}', '${_SERVICE_NAME}', 'promote']
 
@@ -177,6 +191,8 @@ steps:
           --build-arg NEXT_PUBLIC_CONCEPT_MAP=${_CONCEPT_MAP} \
           --build-arg NEXT_PUBLIC_AIPLA_HELP=${_AIPLA_HELP} \
           --build-arg NEXT_PUBLIC_SIM_WORKSHOP=${_SIM_WORKSHOP} \
+          --build-arg NEXT_PUBLIC_OIDC_ENABLED=${_OIDC_ENABLED} \
+          --build-arg NEXT_PUBLIC_OIDC_ONLY=${_OIDC_ONLY} \
           -t ${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_REPO}/${_SERVICE_NAME}/ui:${_VERSION} \
           -f frontend/Dockerfile frontend/
         # ^ Mirrors cloudbuild.yaml's build-frontend arg-for-arg. Both expand the
@@ -291,10 +307,42 @@ steps:
         # dropped the promote fails loudly at the first upload rather than
         # quietly writing nowhere.
 
+  # --- Wire OIDC coexistence & Scaleway TEM on the promoted service (ID-5 / ID-6) ---
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'configure-oidc'
+    waitFor: ['deploy']
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        if [ -z "${_AUTH_ISSUER}" ]; then
+          echo "OIDC not configured for ${_TARGET_PROJECT}; skipping."
+          exit 0
+        fi
+        MAIN_ENV="GOOGLE_CLOUD_PROJECT=${_TARGET_PROJECT},AUTH_ISSUER=${_AUTH_ISSUER},AUTH_CLIENT_ID=${_AUTH_CLIENT_ID}"
+        if [ -n "${_APP_ORIGIN}" ]; then
+          MAIN_ENV="$${MAIN_ENV},APP_ORIGIN=${_APP_ORIGIN}"
+        fi
+        MAIN_SECRETS="AUTH_CLIENT_SECRET=${_AUTH_CLIENT_SECRET_REF},AUTH_HOOK_SECRET=${_AUTH_HOOK_SECRET_REF}"
+        if [ -n "${_SCW_TEM_PROJECT_ID}" ] && [ -n "${_MAIL_API_KEY_REF}" ]; then
+          MAIN_ENV="$${MAIN_ENV},SCW_TEM_PROJECT_ID=${_SCW_TEM_PROJECT_ID},MAIL_FROM_EMAIL=${_MAIL_FROM_EMAIL:-aipla@mail.sunholo.com},MAIL_REPLY_TO=${_MAIL_REPLY_TO:-mark.edmondson@ind.ku.dk},MAIL_REALM=aipla,MAIL_ENV=${_MAIL_ENV:-prod}"
+          MAIN_SECRETS="$${MAIN_SECRETS},MAIL_API_KEY=${_MAIL_API_KEY_REF}"
+        fi
+        echo "Configuring OIDC coexistence for ${_TARGET_PROJECT} -> ${_AUTH_ISSUER} (client=${_AUTH_CLIENT_ID})"
+        gcloud run services update "${_SERVICE_NAME}" \
+          --region="${_REGION}" \
+          --project="${_TARGET_PROJECT}" \
+          --container=main \
+          --update-env-vars="$${MAIN_ENV}" \
+          --update-secrets="$${MAIN_SECRETS}" \
+          --container=sidecar \
+          --update-env-vars="OIDC_ISSUER=${_AUTH_ISSUER},OIDC_AUDIENCE=${_AUTH_CLIENT_ID}"
+
   # --- Smoke: fail the promotion if the target isn't healthy ---
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     id: 'smoke'
-    waitFor: ['deploy']
+    waitFor: ['configure-oidc']
     entrypoint: bash
     args:
       - '-c'

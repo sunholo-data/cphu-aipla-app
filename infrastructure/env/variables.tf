@@ -203,6 +203,12 @@ variable "oidc_enabled" {
   default     = false
 }
 
+variable "oidc_only" {
+  type        = bool
+  description = "Hide legacy Firebase Google & Email sign-in buttons on /teacher/sign-in once all teachers have migrated to auth-server (bakes NEXT_PUBLIC_OIDC_ONLY=true)."
+  default     = false
+}
+
 variable "auth_issuer" {
   type        = string
   description = "Canonical OIDC issuer URL (e.g. https://aipla-test.auth.sunholo.com)."

@@ -96,9 +96,14 @@ locals {
     # ACTIVE and the app is actually served there — advertising a domain that
     # does not yet resolve would be worse than advertising the old one.
     _MCP_WIDGET_DOMAIN = var.frontend_url
-    # OIDC coexistence & Scaleway TEM (ID-5 / ID-6). Empty by default so envs
-    # without a provisioned realm stay Firebase-only.
+    # NOTE: _TEACHER_MOCK is intentionally omitted (dev-only; test/prod render
+    # the real sign-in). _FIREBASE_TAG uses the cloudbuild.yaml default ("dev").
+  }, local.feature_flag_substitutions, local.oidc_substitutions)
+
+  # OIDC coexistence & Scaleway TEM substitutions shared by deploy AND promote.
+  oidc_substitutions = {
     _OIDC_ENABLED           = var.oidc_enabled ? "true" : ""
+    _OIDC_ONLY              = var.oidc_only ? "true" : ""
     _AUTH_ISSUER            = var.auth_issuer
     _AUTH_CLIENT_ID         = var.auth_client_id
     _AUTH_CLIENT_SECRET_REF = var.auth_client_secret_ref
@@ -109,9 +114,7 @@ locals {
     _MAIL_FROM_EMAIL        = var.scw_tem_project_id != "" ? var.mail_from_email : ""
     _MAIL_REPLY_TO          = var.scw_tem_project_id != "" ? var.mail_reply_to : ""
     _MAIL_ENV               = var.scw_tem_project_id != "" ? var.env : ""
-    # NOTE: _TEACHER_MOCK is intentionally omitted (dev-only; test/prod render
-    # the real sign-in). _FIREBASE_TAG uses the cloudbuild.yaml default ("dev").
-  }, local.feature_flag_substitutions)
+  }
 
   # Preview feature flags, baked into the frontend bundle at BUILD time.
   #
@@ -151,7 +154,7 @@ locals {
     # aipla-v6@<project> default, so overriding var.sa_name can't quietly point
     # the job at a service account that does not exist.
     _ADMIN_SEED_ALLOWED_SAS = google_service_account.runtime.email
-  }, local.feature_flag_substitutions)
+  }, local.feature_flag_substitutions, local.oidc_substitutions)
 }
 
 # test: build-once release trigger — fires on an annotated version tag.

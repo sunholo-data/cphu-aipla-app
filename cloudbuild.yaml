@@ -87,6 +87,7 @@ substitutions:
   # For aipla-dev-2026 (no Terraform), the build/deploy steps below automatically
   # default these to the live aipla.auth-dev.sunholo.com dev realm.
   _OIDC_ENABLED: ''
+  _OIDC_ONLY: ''
   _AUTH_ISSUER: ''
   _AUTH_CLIENT_ID: ''
   _AUTH_CLIENT_SECRET_REF: ''
@@ -212,6 +213,7 @@ steps:
           --build-arg NEXT_PUBLIC_AIPLA_HELP=${_AIPLA_HELP} \
           --build-arg NEXT_PUBLIC_SIM_WORKSHOP=${_SIM_WORKSHOP} \
           --build-arg NEXT_PUBLIC_OIDC_ENABLED=$${OIDC_ENABLED} \
+          --build-arg NEXT_PUBLIC_OIDC_ONLY=${_OIDC_ONLY} \
           -t ${_ARTIFACT_REGISTRY_REPO_URL_CLIENT}/${_SERVICE_NAME}/ui:${_IMAGE_TAG} \
           -f frontend/Dockerfile \
           frontend/

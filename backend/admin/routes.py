@@ -139,14 +139,37 @@ def _set_claim(uid: str, key: str, value: Any, *, granted: bool) -> dict:
     return new_claims
 
 
+def _mirror_oidc_role_link(uid: str, field: str, granted: bool) -> int:
+    """Mirror a researcher / programmeAdmin role grant onto Firestore `identity_links`
+    so OIDC-authenticated teachers (migrated or OIDC-only) pick it up immediately."""
+    try:
+        from db.firestore import get_db
+
+        db = get_db()
+        docs = list(db.collection("identity_links").where("actorUid", "==", uid).stream())
+        for doc in docs:
+            doc.reference.set({field: bool(granted)}, merge=True)
+        return len(docs)
+    except Exception:
+        logger.warning("admin: failed mirroring %s=%s onto identity_links for uid=%s", field, granted, uid)
+        return 0
+
+
 def _set_researcher_claim(uid: str, *, granted: bool) -> dict:
-    """Grant/revoke ``role:researcher`` (sprint 1.1.5)."""
-    return _set_claim(uid, "role", "researcher", granted=granted)
+    """Grant/revoke ``role:researcher`` (sprint 1.1.5) across Firebase + OIDC links."""
+    try:
+        claims = _set_claim(uid, "role", "researcher", granted=granted)
+    except fb_auth.UserNotFoundError:
+        if _mirror_oidc_role_link(uid, "isResearcher", granted) > 0:
+            return {"role": "researcher"} if granted else {}
+        raise
+    _mirror_oidc_role_link(uid, "isResearcher", granted)
+    return claims
 
 
 def _set_programme_admin_claim(uid: str, *, granted: bool) -> dict:
     """Grant/revoke ``programmeAdmin:true`` — the delegated register-write
-    capability (PROGADMIN-1 — 1.1.76).
+    capability (PROGADMIN-1 — 1.1.76) across Firebase + OIDC links.
 
     THIS IS THE ONLY PLACE THE CLAIM IS MINTED, and it lives behind the
     service-account gate on purpose. ``/api/programme/*`` — the surface the
@@ -159,7 +182,14 @@ def _set_programme_admin_claim(uid: str, *, granted: bool) -> dict:
     three different questions about a person, three independent keys, merged
     rather than overwritten by ``_set_claim``.
     """
-    return _set_claim(uid, "programmeAdmin", True, granted=granted)
+    try:
+        claims = _set_claim(uid, "programmeAdmin", True, granted=granted)
+    except fb_auth.UserNotFoundError:
+        if _mirror_oidc_role_link(uid, "isProgrammeAdmin", granted) > 0:
+            return {"programmeAdmin": True} if granted else {}
+        raise
+    _mirror_oidc_role_link(uid, "isProgrammeAdmin", granted)
+    return claims
 
 
 def _set_admin_claim(uid: str, *, granted: bool) -> dict:
