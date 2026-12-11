@@ -1,6 +1,7 @@
 import { render as rtlRender, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactElement } from "react";
+import { useEffect, type ReactElement } from "react";
+import { useCopilotEntry } from "@/components/teacher/copilot";
 import { LocaleProvider } from "@/i18n";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -58,7 +59,35 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+function PageCopilot({ open }: { open: () => void }) {
+  const register = useCopilotEntry()?.register;
+  useEffect(() => register?.({ title: "Class assistant", open }), [register, open]);
+  return null;
+}
+
 describe("TeacherClientShell", () => {
+  it.each(["0", "1"])("opens the page helper with compact shell flag %s", async (flag) => {
+    vi.stubEnv("NEXT_PUBLIC_TEACHER_COMPACT_SHELL", flag);
+    const open = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<TeacherClientShell><PageCopilot open={open} /></TeacherClientShell>);
+
+    if (flag === "1") {
+      await user.click(screen.getByRole("button", { name: "AI Helper" }));
+      expect(open).toHaveBeenCalledExactlyOnceWith();
+      await user.click(screen.getByRole("button", { name: "Help" }));
+      expect(screen.queryByRole("menuitem", { name: /Class assistant/ })).toBeNull();
+      await user.keyboard("{Escape}");
+      rerender(<TeacherClientShell><p>Another page</p></TeacherClientShell>);
+      expect(screen.queryByRole("button", { name: "AI Helper" })).toBeNull();
+    } else {
+      expect(screen.queryByRole("button", { name: "AI Helper" })).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Help" }));
+      await user.click(screen.getByRole("menuitem", { name: /Class assistant/ }));
+      expect(open).toHaveBeenCalledExactlyOnceWith();
+    }
+  });
+
   it("renders the nav, page content, and footer for an authed teacher", async () => {
     render(
       <TeacherClientShell>
