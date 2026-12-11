@@ -1,5 +1,6 @@
 "use client";
 
+import { previewTableEnabled } from "@/components/teacher/PreviewTableAction";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -113,7 +114,7 @@ function NewActivityWizard() {
   // Pre-select the class the teacher came from (the "New activity" button on
   // the class-detail page passes ?classId=…).
   const searchParams = useSearchParams();
-  const editablePreview = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === "aipla-test-2026" && searchParams.get("editor") === "preview";
+  const editablePreview = previewTableEnabled(searchParams.get("editor"));
   const preferredClassId = searchParams.get("classId");
   // 1.1.139 M3 — "Add to next activity" from the after-lesson review carries
   // the class's "next time" here as the teaching goal: the draft the authoring
