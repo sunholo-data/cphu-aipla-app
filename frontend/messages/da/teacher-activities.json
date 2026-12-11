@@ -286,6 +286,11 @@
     "moveBack": "Flyt tilbage til målet"
   },
   "ActivityPreview": {
+    "addTable": "Tilføj en tabel her",
+    "editTables": "Redigér tabeller",
+    "applyTables": "Anvend i kladden",
+    "standardEditor": "Brug den nuværende editor",
+    "labelColumn": "Navngiv mindst én kolonne i hver tabel.",
     "title": "Det eleverne ser",
     "expand": "Åbn i fuld størrelse",
     "empty": "Tilføj værktøjer under »{section}« for at se elevernes skærm her.",

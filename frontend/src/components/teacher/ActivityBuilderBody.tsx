@@ -20,6 +20,7 @@ import { runGoalLint, type GoalLintContext } from "@/lib/teachingGoalLint";
 
 interface ActivityBuilderBodyProps {
   builder: ActivityBuilder;
+  editablePreview?: boolean;
   /** The template choice (create page only), rendered at the top of the config
    *  column so the live preview sits BESIDE it — clicking through templates
    *  re-renders the student view, which is the preview a teacher chooses by. */
@@ -59,6 +60,7 @@ interface ActivityBuilderBodyProps {
  */
 export function ActivityBuilderBody({
   builder,
+  editablePreview,
   templateSlot,
   activityId,
   classControl,
@@ -188,6 +190,7 @@ export function ActivityBuilderBody({
           screens (1.1.40 M2) so the result is never hidden. */}
       <div className="lg:sticky lg:top-2 lg:max-h-[calc(100vh-1rem)] lg:overflow-y-auto">
         <ActivityPreview
+          tableBuilder={editablePreview ? b : undefined}
           artefactId={b.artefactId}
           language={b.language}
           materials={b.materials}

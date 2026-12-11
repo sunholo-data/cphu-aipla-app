@@ -4,6 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, Eye, Maximize2, X } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { PreviewTableAction, type PreviewTableBuilder } from "./PreviewTableAction";
 import { SimThumbnail } from "@/components/teacher/SimThumbnail";
 import { StudentWorkspace } from "@/components/workspace/StudentWorkspace";
 import { type ActivityArtefact } from "@/components/workspace/GenericArtefactFrame";
@@ -23,6 +24,7 @@ import {
 
 interface ActivityPreviewProps {
   state: BuilderElements;
+  tableBuilder?: PreviewTableBuilder;
   /** The attached sim artefact id (1.1.41) — rendered above the elements, the
    *  way a student sees the workspace (sim on top, tools below). */
   artefactId?: string | null;
@@ -61,6 +63,7 @@ const SANDBOX_ORIGIN = (process.env.NEXT_PUBLIC_MCP_SANDBOX_URL ?? "").replace(
 export function ActivityPreview({
   state,
   artefactId,
+  tableBuilder,
   materials = [],
   activityId,
   language,
@@ -126,7 +129,8 @@ export function ActivityPreview({
       </div>
       {open && (
         <div className="border-t border-slate-200 bg-slate-50">
-          {!hasContent ? (
+          {tableBuilder && <PreviewTableAction builder={tableBuilder} />}
+          {!hasContent && tableBuilder ? null : !hasContent ? (
             <p className="px-4 py-6 text-center text-xs text-slate-500">
               {t("empty", { section: tLayout("workspaceLabel") })}
             </p>

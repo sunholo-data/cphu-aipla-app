@@ -286,6 +286,11 @@
     "moveBack": "Move back to the goal"
   },
   "ActivityPreview": {
+    "addTable": "Add a table here",
+    "editTables": "Edit tables",
+    "applyTables": "Apply to draft",
+    "standardEditor": "Use current editor",
+    "labelColumn": "Name at least one column in each table.",
     "title": "What students see",
     "expand": "Open full-size view",
     "empty": "Add tools under “{section}” to see the students' screen here.",

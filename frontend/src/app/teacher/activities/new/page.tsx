@@ -113,6 +113,7 @@ function NewActivityWizard() {
   // Pre-select the class the teacher came from (the "New activity" button on
   // the class-detail page passes ?classId=…).
   const searchParams = useSearchParams();
+  const editablePreview = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === "aipla-test-2026" && searchParams.get("editor") === "preview";
   const preferredClassId = searchParams.get("classId");
   // 1.1.139 M3 — "Add to next activity" from the after-lesson review carries
   // the class's "next time" here as the teaching goal: the draft the authoring
@@ -366,16 +367,17 @@ function NewActivityWizard() {
       }
     }
     const title = builder.title.trim();
+    const editorQuery = editablePreview ? "&editor=preview" : "";
     // UI sweep 2026-11-11 — straight to the editor; the toast carries
     // "Create another".
     notify.success(t("createdToast", { title, className: selectedClass?.name ?? classId }), {
       action: {
         label: t("another"),
-        onClick: () => router.push(`/teacher/activities/new?classId=${encodeURIComponent(classId)}`),
+        onClick: () => router.push(`/teacher/activities/new?classId=${encodeURIComponent(classId)}${editorQuery}`),
       },
     });
     router.push(
-      `/teacher/activities/${encodeURIComponent(activityId)}?classId=${encodeURIComponent(classId)}&title=${encodeURIComponent(title)}`,
+      `/teacher/activities/${encodeURIComponent(activityId)}?classId=${encodeURIComponent(classId)}&title=${encodeURIComponent(title)}${editorQuery}`,
     );
   }
 
@@ -413,7 +415,7 @@ function NewActivityWizard() {
   }
 
   const previewActivityId = classesState.conceptSkillId;
-  const preview = <WizardPreview builder={builder} activityId={previewActivityId} />;
+  const preview = <WizardPreview editable={editablePreview} builder={builder} activityId={previewActivityId} />;
 
   const secondary =
     step === 1 ? (
