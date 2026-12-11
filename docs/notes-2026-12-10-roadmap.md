@@ -55,33 +55,29 @@ Teachers find in-app sim authoring slow and prefer building in Claude Code and i
 
 ---
 
-## Phase 3 — UI Simplification & Alternate UI Experiments (2–3 weeks)
+## Phase 3 — UI Simplification (2–3 weeks)
 
 ### 3.1 "ChatGPT / Gemini-like" Daily Surface
 - Keep student and teacher daily surfaces minimal (chat + workspace for students; active lessons + reports for teachers); move secondary knobs behind sensible defaults and an optional **Setup / Advanced** drawer.
 - Elevate the **Teacher AI Helper** as the primary conversational setup interface.
 
-### 3.2 Experiment with Multiple UIs
-- Build a lightweight, feature-flagged alternate UI shell on top of the decoupled REST/SSE backend so teachers/researchers can test radically simpler layouts alongside the current UI without disrupting live classes.
+### 3.2 Deployment scope
 
-### 3.3 Rolling UX task for the existing `aipla-ux` mission (proposed 11 December)
+Ship activity-authoring improvements through the ordinary teacher routes in dev and test. Use one editor for everyone in each environment. Collect feedback on the tasks teachers and researchers actually complete.
 
-Start with one teacher preparing one activity. After each observed session, pick the next change from the first point where a participant hesitated, asked for help or did the wrong thing. Keep an episode small enough to review from a before/after screenshot and a reproducible task. Link the flag, build, task, observations and keep/revise/revert decision from the experiment PR. Track merged, available on test, and tried by people separately.
+### 3.3 Rolling UX task for the existing `aipla-ux` mission (updated 11 December)
 
-**First experiment — configure the student view.** Give the teacher a saved starting activity and a separate empty draft for the creation task. In variant B the draft opens on the student layout. Show teacher-only, keyboard-accessible buttons in the empty regions: “Choose tutor” beside the conversation and “Add to workbench” where the students' tools will appear. Selecting either opens a panel beside the preview (a sheet on phones). Show the inherited class tutor by name and say whether a change applies to this activity or the class. Put detailed settings one level down. Closing the panel returns focus to the selected region. Provide a visible saved/draft state and an explicit assignment action.
+**Activity authoring.** The default canvas on dev and test opens from New activity and Edit. The conversation panel controls the tutor, student layout and opening. Workbench settings use the shared tool catalogue and editors for simulations, checklists, tables, charts, calculators, notes, writing, solutions, file submissions and concept maps where enabled. Lesson details and materials open beside the same draft. New activities go through review and explicit class assignment. Saved activities keep their existing Save and Try as student controls.
 
-Use the existing [ActivityPreview](../frontend/src/components/teacher/ActivityPreview.tsx), shared student workspace and builder state. Keep extra teacher controls outside the student renderer. “Student view” hides editing controls. “Try as student” opens the existing isolated session for a saved activity so a teacher can actually talk to the tutor. Distinguish the saved version from unsaved edits. Verify a round trip through both editors with an existing activity containing settings the new canvas cannot yet edit. Assignment, the student's workspace and those saved settings must survive the round trip.
+**How to review.** Start on a demo class. Add a table and a chart that reads from it, change the opening, add a student-visible material and save. Reopen the activity and check it as a student. Verify an existing activity with several tools retains its configuration, and that keyboard and phone users can complete the same task. Record the task, build, observed friction and resulting change. Keep Danish and English copy together.
 
-| Test in order | A and B | Task and evidence |
-|---|---|---|
-| 1. Teacher authoring | A = current builder. B = editable student view. Keep the same tutor, tools and helper availability. | From a blank draft, use the class tutor, add a table and check the student's view. Reopen an existing activity and change only its table. Count correct unaided completions, time, wrong-scope edits and requests for help. Ask “What will the group see when it opens this?” |
-| 2. Contextual AI help | A = on-demand helper. B = same helper plus one dismissible suggestion beside the selected empty region. | After the teacher adds a table, offer “Draft a first question about this table”. Show the proposed text in place with Apply and Undo. Observe whether teachers discover the help, can decline it and can explain what changed. Keep the teacher's helper visually distinct from the tutor students talk to. |
-| 3. Researcher workspace | A = existing research entry points. B = a dedicated Research entry for eligible accounts, with explicit class/programme scope and a return to the same teaching page. | Ask a researcher to find a group's evidence, compare two classes and return to preparing their own lesson. Ask a teacher to find their class report. Measure wrong-scope visits and unaided completion in both roles. Retain existing permissions and deep links. |
-| 4. Student first minute | A = current student opening. B = the same assigned task with a single visible first action and optional tools available in the workbench. | Use the existing student variants as baselines where applicable. Ask a group to start the task, put a measurement in the table and return to the tutor on a phone. Record first-action time, missed tools and whether their work survives switching views. |
+**Follow-up coverage.**
 
-**Pilot and decision.** Start on test with demo classes. For an initial round, recruit 4–6 teachers across new and experienced users. Give each two equivalent activities, alternate which interface and activity they see first, and use the same short facilitator script. Record task outcomes and one optional answer to “Where did you expect to do that?” using anonymous participant labels. Review individual attempts and counts with denominators. A small round can identify recurring problems. A broader A/B rollout needs stable assignment per teacher, comparable tasks, and a sample target based on baseline completion and the improvement worth detecting. The existing compact-shell build flag can expose a test build, but cannot assign teachers to arms by itself.
-
-Advance a variant to a wider trial if unaided completion improves, or stays level while typical task time falls and observations explain the gain. Revise if people need coaching to discover a control. Roll back the variant for lost work, unintended assignment, incorrect visibility or a blocked keyboard path. Keep Danish and English copy in sync. Check keyboard, phone and student-view fidelity on the same fixture before each trial. The first mission-sized deliverable is a test-only editable workbench region for one table, with a way back to the current editor. Add tutor editing and contextual help in subsequent iterations.
+- Teacher setup and class management. Make the current class and tutor scope explicit whenever a change affects other lessons.
+- Contextual assistance. Give the teacher a concrete example of what the helper can do for the current lesson and keep proposed changes reviewable.
+- Student work. Follow a group from the opening question into the assigned tools and back to the conversation, including on phones.
+- Researcher work. Give eligible accounts a dedicated route to evidence, comparisons and calibration with clear class/programme scope and a return to the same lesson. Preserve access controls and deep links.
+- Walk through the remaining features role by role. Prioritise the first point where a person misses an action, needs assistance or changes the wrong item. Publish one usable improvement to dev and test per iteration.
 
 **Prior work.** Aitana incorporated the simplification in [platform PR 59](https://github.com/Aitana-Labs/platform/pull/59). Reuse the [local interface guidelines skill](../.claude/skills/ui-guidelines-check/SKILL.md) for focus, navigation, copy and failure states. For visual load and first-run wording, use [ui-simplify](../.claude/skills/ui-simplify/SKILL.md) and its four Impeccable references (distill, clarify, onboard and critique). Compare the proposals with the [teacher/researcher audit and its linked mockups](design/aipla/v2.1.0-extension/ui-sweep-teacher-researcher-audit.md): list what the person came to do, what they see first, where each secondary action moves and how to find it again.
 
