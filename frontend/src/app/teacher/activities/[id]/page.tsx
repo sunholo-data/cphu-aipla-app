@@ -295,6 +295,7 @@ export default function TeacherActivityConfigPage() {
         className="flex flex-col gap-5 [&_button]:scroll-mb-20 [&_input]:scroll-mb-20 [&_select]:scroll-mb-20 [&_textarea]:scroll-mb-20"
       >
         <ActivityBuilderBody
+          editablePreview={process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === "aipla-test-2026" && searchParams.get("editor") === "preview"}
           builder={builder}
           activityId={activityId}
           tutorSummary={
