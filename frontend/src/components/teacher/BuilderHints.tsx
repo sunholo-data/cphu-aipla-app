@@ -26,6 +26,12 @@ export function BuilderHints({ hints }: { hints: BuilderHint[] }) {
         });
       case "untitledTables":
         return t("untitledTables", { count: hint.count });
+      case "instructionsHardToRead":
+        return t("instructionsHardToRead", { lix: Math.round(hint.lix) });
+      case "longInstructionSentence":
+        return t("longInstructionSentence", { words: hint.words });
+      case "notesWithheld":
+        return t("notesWithheld", { approach: hint.approach });
     }
   }
 

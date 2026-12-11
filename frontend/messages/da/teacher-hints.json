@@ -29,6 +29,9 @@
     "languageLooksEnglish": "Teksten ser engelsk ud, men eleverne får en dansk tutor. Er det meningen?",
     "duplicateColumns": "Tabellen »{table}« har flere kolonner med samme navn: {labels}.",
     "untitledTables": "{count, plural, one {# tabel har ingen titel} other {# tabeller har ingen titel}}. Med flere tabeller kan eleverne og tutoren ikke skelne dem uden en titel.",
-    "untitledTable": "uden titel"
+    "untitledTable": "uden titel",
+    "instructionsHardToRead": "Instruktionerne til eleverne har LIX {lix} (tung tekst). Kortere sætninger eller færre lange ord kan gøre dem lettere at følge.",
+    "longInstructionSentence": "Mindst én sætning i instruktionerne til eleverne er på {words} ord. Kortere sætninger gør det lettere for eleverne at se, hvad de skal gøre.",
+    "notesWithheld": "Dine noter til tutoren bliver ikke brugt: klassens tutor følger tilgangen »{approach}«. Skriv det, eleverne skal gøre, i beskrivelsen, eller vælg en tutor uden en tilgang."
   }
 }

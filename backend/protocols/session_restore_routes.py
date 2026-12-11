@@ -186,6 +186,12 @@ async def post_session_restore(
                     },
                 ) from None
 
+    if user.group_id and idx.group_code and idx.group_code != user.group_id:
+        raise HTTPException(
+            status_code=403,
+            detail={"error": "session_not_yours", "session_id": session_id},
+        )
+
     ctx = request.state.access
     if not ctx.can_access(idx):
         raise HTTPException(status_code=403, detail="Access denied")

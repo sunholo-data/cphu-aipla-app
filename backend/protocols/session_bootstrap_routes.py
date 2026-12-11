@@ -74,6 +74,18 @@ async def post_session_bootstrap(
     # Skip the lookup entirely if it's already there. Saves a write.
     existing = get_session_index(session_id)
     if existing is not None:
+        if user.group_id and existing.group_code and existing.group_code != user.group_id:
+            log.info(
+                "session_bootstrap: session not owned by group uid=%s group=%s owner_group=%s session=%s",
+                user.uid,
+                user.group_id,
+                existing.group_code,
+                session_id,
+            )
+            raise HTTPException(
+                status_code=403,
+                detail={"error": "session_not_yours", "session_id": session_id},
+            )
         log.debug(
             "session_bootstrap: already exists uid=%s session=%s skill=%s",
             user.uid,

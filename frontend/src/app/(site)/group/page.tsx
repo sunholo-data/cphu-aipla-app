@@ -67,11 +67,21 @@ export default function GroupJoinPage() {
 // var, which hard-locked the system to one skill per deploy.
 
 function GroupJoinForm() {
-  const { status, error, join } = useAnonymousGroupAuth();
+  const { status, error, groupCode, join } = useAnonymousGroupAuth();
   const router = useRouter();
   const [code, setCode] = useState("");
   // 1.1.133 — where a teacher's "Try as student" join lands (validated).
   const [nextPath, setNextPath] = useState<string | null>(null);
+  // 1.1.167 M1 — read synchronously on first render so a hydrated session
+  // copied from an opener tab can never trigger a redirect before the preview
+  // code's own join completes.
+  const [targetPreviewCode] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const fromLink = new URLSearchParams(window.location.search).get("code");
+    if (!fromLink) return null;
+    const prefilled = fromLink.trim().toLowerCase();
+    return prefilled.startsWith(PREVIEW_CODE_PREFIX) ? prefilled : null;
+  });
 
   // Prefill from `?code=` so the teacher can hand out a whole join LINK
   // instead of a bare code. The link carries the environment with it, which
@@ -91,6 +101,14 @@ function GroupJoinForm() {
     const prefilled = fromLink.trim().toLowerCase();
     setCode(prefilled);
     if (prefilled.startsWith(PREVIEW_CODE_PREFIX)) {
+      // 1.1.167 M1: a preview tab opened without noopener inherits the opener's
+      // sessionStorage (an earlier preview's token and scratch state). Wipe it
+      // before joining so this tab starts clean as itself.
+      try {
+        window.sessionStorage.clear();
+      } catch {
+        /* Storage may be unavailable in restricted contexts. */
+      }
       setNextPath(safePreviewNext(params.get("next")));
       join(prefilled).catch(() => {
         /* Provider already set `error` — the form renders it. */
@@ -101,10 +119,12 @@ function GroupJoinForm() {
   }, []);
 
   useEffect(() => {
-    if (status === "joined") {
-      router.replace(nextPath ?? "/lessons");
+    if (status !== "joined") return;
+    if (targetPreviewCode && (groupCode ?? "").trim().toLowerCase() !== targetPreviewCode) {
+      return;
     }
-  }, [status, router, nextPath]);
+    router.replace(nextPath ?? "/lessons");
+  }, [status, groupCode, targetPreviewCode, router, nextPath]);
 
   const isJoining = status === "joining";
   const t = useT("JoinPage");

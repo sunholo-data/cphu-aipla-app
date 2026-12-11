@@ -242,7 +242,11 @@ def _emit_new_turns(
     code) owners. Never raises — telemetry must not break the turn.
     """
     try:
-        from observability.chat_log import emit_chat_turn, group_code_from_owner_uid
+        from observability.chat_log import (
+            classify_turn_trigger,
+            emit_chat_turn,
+            group_code_from_owner_uid,
+        )
 
         group_code = group_id or group_code_from_owner_uid(owner_uid)
 
@@ -313,6 +317,7 @@ def _emit_new_turns(
         # event time minus the student event that triggered it, within the
         # same invocation. Null when either side lacks a timestamp, never 0.
         last_student_ts: float | None = None
+        last_turn_trigger: str = "student"
         for idx, event in enumerate(events):
             if getattr(event, "invocation_id", None) != current_inv:
                 continue
@@ -329,6 +334,7 @@ def _emit_new_turns(
             ev_ts = getattr(event, "timestamp", None)
             if role == "student":
                 last_student_ts = ev_ts if isinstance(ev_ts, (int, float)) else None
+                last_turn_trigger = classify_turn_trigger(text)
             elif isinstance(ev_ts, (int, float)) and last_student_ts is not None and ev_ts >= last_student_ts:
                 latency_ms = int((ev_ts - last_student_ts) * 1000)
 
@@ -346,6 +352,18 @@ def _emit_new_turns(
             # the response, and the row (and its price) must name it.
             answered_by = _served_model(event, turn_model) if role == "tutor" else None
             row_tools = tools_by_idx.get(idx, []) if role == "tutor" else None
+            # 1.1.171 M4 — deterministic tutor-reply length metrics.
+            reply_words = reply_sentences = reply_questions = None
+            if role == "tutor":
+                try:
+                    from analytics.readability import reply_metrics
+
+                    rm = reply_metrics(text)
+                    reply_words = rm.words
+                    reply_sentences = rm.sentences
+                    reply_questions = rm.questions
+                except Exception:
+                    pass
 
             emit_chat_turn(
                 group_id=group_code,
@@ -382,6 +400,10 @@ def _emit_new_turns(
                 # or class does not use it, so "had none to hear" (False) and
                 # "not a group-talk turn" (NULL) stay different facts.
                 group_talk_injected=getattr(group_talk, "injected", None) if role == "tutor" else None,
+                trigger=last_turn_trigger,
+                reply_words=reply_words,
+                reply_sentences=reply_sentences,
+                reply_questions=reply_questions,
             )
 
             # 1.1.9 cost metrics. `record_llm_cost` has been implemented and

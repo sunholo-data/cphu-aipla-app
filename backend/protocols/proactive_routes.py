@@ -147,6 +147,18 @@ async def post_session_greet(
     """
     # 1. Idempotency — if the session already has turns, no greet.
     existing = get_session_index(session_id)
+    if existing is not None and user.group_id and existing.group_code and existing.group_code != user.group_id:
+        log.info(
+            "greet: session not owned by group uid=%s group=%s owner_group=%s session=%s",
+            user.uid,
+            user.group_id,
+            existing.group_code,
+            session_id,
+        )
+        raise HTTPException(
+            status_code=403,
+            detail={"error": "session_not_yours", "session_id": session_id},
+        )
     if existing is not None and existing.turn_count > 0:
         log.info(
             "greet skipped (existing session) uid=%s session=%s turn_count=%d",
@@ -308,6 +320,8 @@ class ProactiveEventCheckRequest(BaseModel):
     skill_id: str = Field(alias="skillId", min_length=1, max_length=128)
     event_kind: str = Field(alias="eventKind", min_length=1, max_length=64)
     event_payload: dict[str, Any] | None = Field(default=None, alias="eventPayload")
+    # 1.1.154 M1 / 1.1.162 M1 — student has non-empty text in the composer.
+    composing: bool = False
 
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
@@ -348,6 +362,30 @@ def _check_response(
     return resp.model_dump(by_alias=True, exclude_none=True)
 
 
+def _resolve_interjection_policy(existing: Any, user: User) -> Any:
+    """Resolve the active teaching approach's ``InterjectionPolicy``, or None (1.1.162 M1).
+
+    None means no approach or no ``interjection`` block — passthrough to today's
+    skill-level rules. Never raises.
+    """
+    try:
+        from adk.tutor_resolution import resolve_active_teaching
+        from db.framework_overrides import effective_framework
+
+        teaching = resolve_active_teaching(
+            getattr(existing, "activity_id", None),
+            group_tags=user.group_tags,
+        )
+        fw_id = getattr(teaching, "framework_id", None) if teaching else None
+        if not fw_id:
+            return None
+        fw = effective_framework(fw_id)
+        return getattr(fw, "interjection", None) if fw else None
+    except Exception:
+        log.warning("proactive_event_check: interjection policy lookup failed; falling back", exc_info=True)
+        return None
+
+
 @router.post("/{session_id}/proactive-event-check")
 async def post_proactive_event_check(
     session_id: str,
@@ -355,42 +393,68 @@ async def post_proactive_event_check(
     request: Request,
     user: User = Depends(get_current_user),  # noqa: B008
 ) -> dict[str, Any]:
-    """Gate-decision endpoint for sim-reactive proactive turns (Phase B).
-
-    Returns ``{shouldFire: true, trigger: "[event_reactive:<kind>]"}``
-    when all six gates pass; otherwise ``{shouldFire: false, reason:
-    "..."}`` with the gate name. Never invokes the agent — the frontend
-    POSTs the trigger sentinel to ``/api/chat/{skill_id}`` to actually
-    fire the AG-UI run, so the proactive turn rides the established
-    streaming protocol like any user-driven turn. Architecture per
-    docs/design/aipla/v1.1.0-feedback/proactive-sim-reactive-tutor.md.
-    """
+    """Gate-decision endpoint for sim-reactive proactive turns (Phase B / 1.1.162 M1)."""
     # Gate 1: skill exists.
     skill = get_skill(body.skill_id)
     if skill is None:
         raise HTTPException(status_code=404, detail="skill not found")
 
-    # Gate 2: skill opted in to sim-reactive turns.
-    if not skill.proactive_event_reactive:
+    # 1.1.154 M1 / 1.1.162 M1 — never interrupt a student's draft.
+    if body.composing:
         return _check_response(
             should_fire=False,
             session_id=session_id,
-            reason="skill opted out",
+            reason="composing",
         )
 
-    # Gate 3: event kind in the server-side meaningful-event allowlist.
-    if body.event_kind not in MEANINGFUL_EVENT_KINDS:
-        return _check_response(
-            should_fire=False,
-            session_id=session_id,
-            reason="event kind not meaningful",
-        )
-
-    # Gate 4: session exists. If not, the frontend is calling this for a
-    # session that hasn't been touched yet — bail rather than guessing.
+    # Gate 4 (moved up so policy resolution can read activity_id): session exists.
     existing = get_session_index(session_id)
     if existing is None:
+        # Preserve legacy gate-2/3 ordering when no policy exists and session is absent.
+        if not skill.proactive_event_reactive:
+            return _check_response(
+                should_fire=False,
+                session_id=session_id,
+                reason="skill opted out",
+            )
+        if body.event_kind not in MEANINGFUL_EVENT_KINDS:
+            return _check_response(
+                should_fire=False,
+                session_id=session_id,
+                reason="event kind not meaningful",
+            )
         raise HTTPException(status_code=404, detail="session not found")
+
+    policy = _resolve_interjection_policy(existing, user)
+
+    if policy is None:
+        # Passthrough: exact today's rules when no approach interjection block exists.
+        if not skill.proactive_event_reactive:
+            return _check_response(
+                should_fire=False,
+                session_id=session_id,
+                reason="skill opted out",
+            )
+        if body.event_kind not in MEANINGFUL_EVENT_KINDS:
+            return _check_response(
+                should_fire=False,
+                session_id=session_id,
+                reason="event kind not meaningful",
+            )
+    else:
+        if body.event_kind not in MEANINGFUL_EVENT_KINDS:
+            return _check_response(
+                should_fire=False,
+                session_id=session_id,
+                reason="event kind not meaningful",
+            )
+        sim_cfg = policy.triggers.sim_events
+        if sim_cfg is None or body.event_kind not in sim_cfg.kinds:
+            return _check_response(
+                should_fire=False,
+                session_id=session_id,
+                reason="approach opted out of trigger",
+            )
 
     now = datetime.now(UTC)
 
@@ -412,26 +476,25 @@ async def post_proactive_event_check(
             )
 
     # Gate 6: session-wide cooldown between any two proactive turns.
-    # None last_proactive_turn_at means no proactive turn yet — gate
-    # vacuously passes.
+    # Platform floor is PROACTIVE_COOLDOWN_SECONDS; approach policy may widen it.
+    cooldown_s = PROACTIVE_COOLDOWN_SECONDS
+    if policy is not None:
+        cooldown_s = max(cooldown_s, policy.min_spacing_seconds)
     if existing.last_proactive_turn_at is not None:
         seconds_since_proactive = (now - existing.last_proactive_turn_at).total_seconds()
-        if seconds_since_proactive < PROACTIVE_COOLDOWN_SECONDS:
+        if seconds_since_proactive < cooldown_s:
             return _check_response(
                 should_fire=False,
                 session_id=session_id,
                 reason="cooldown active",
             )
 
-    # Gate 7: optional per-session cap on proactive turns (greet + reactive).
-    # None means no cap — the 90s session-wide cooldown above is then the
-    # only throttle. A skill can opt into a hard cap by setting an explicit
-    # positive int in its SKILL.md frontmatter; non-positive values are
-    # treated the same as None (defensive against `proactiveMaxPerSession: 0`
-    # confusing semantics). Retracted from the original "max 2" design
-    # constraint 2026-06-03 once JB confirmed no numeric cap was agreed.
+    # Gate 7: optional per-session cap on proactive turns (skill ceiling + approach cap).
     cap = skill.proactive_max_per_session
-    if cap is not None and cap > 0 and existing.proactive_turn_count >= cap:
+    if policy is not None:
+        policy_cap = policy.max_per_session
+        cap = min(cap, policy_cap) if (cap is not None and cap > 0) else policy_cap
+    if cap is not None and (cap == 0 or (cap > 0 and existing.proactive_turn_count >= cap)):
         return _check_response(
             should_fire=False,
             session_id=session_id,

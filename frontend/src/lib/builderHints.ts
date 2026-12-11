@@ -5,6 +5,11 @@
 // second look. A hint never blocks a save.
 
 import type { Language } from "@/lib/teacherApi";
+import {
+  LIX_HARD_THRESHOLD,
+  LONG_SENTENCE_WORDS,
+  scoreReadability,
+} from "@/lib/readability";
 
 /** A hint the builder renders. `key` names the copy in `BuilderHints`. */
 export type BuilderHint =
@@ -14,7 +19,13 @@ export type BuilderHint =
    *  its title ("" when it has none). */
   | { kind: "duplicateColumns"; table: string; labels: string[] }
   /** F9 — `count` tables have no title while the activity has more than one. */
-  | { kind: "untitledTables"; count: number };
+  | { kind: "untitledTables"; count: number }
+  /** 1.1.169 — student-facing instructions score LIX >= 45. */
+  | { kind: "instructionsHardToRead"; lix: number }
+  /** 1.1.169 — at least one student-facing sentence exceeds 25 words. */
+  | { kind: "longInstructionSentence"; words: number }
+  /** 1.1.171 M5 — tutor notes are non-empty but the class tutor has an approach. */
+  | { kind: "notesWithheld"; approach: string };
 
 /** The slice of a table the F9 checks read. */
 export interface TableHintInput {
@@ -100,4 +111,91 @@ export function languageHint(input: LanguageHintInput): BuilderHint | null {
   }
   const english = !DANISH_LETTERS.test(text) && distinctHits(tokens, DANISH_WORDS) === 0 && distinctHits(tokens, ENGLISH_WORDS) >= 3;
   return english ? { kind: "languageLooksEnglish" } : null;
+}
+
+/**
+ * 1.1.169 — readability hints on student-facing instruction text only (never
+ * teachingGoal or tutorNotes). Non-blocking, deterministic, no model call.
+ */
+export function readabilityHints(studentTexts: string[]): BuilderHint[] {
+  const joined = studentTexts
+    .map((s) => (typeof s === "string" ? s.trim() : ""))
+    .filter(Boolean)
+    .join("\n\n");
+  if (!joined) return [];
+  const stats = scoreReadability(joined);
+  const hints: BuilderHint[] = [];
+  if (stats.lix !== null && stats.lix >= LIX_HARD_THRESHOLD) {
+    hints.push({ kind: "instructionsHardToRead", lix: stats.lix });
+  }
+  if (stats.longestSentenceWords > LONG_SENTENCE_WORDS) {
+    hints.push({ kind: "longInstructionSentence", words: stats.longestSentenceWords });
+  }
+  return hints;
+}
+
+/** Structural slice of `ActivityBuilder` shared by the editor and the wizard. */
+export interface BuilderHintSource {
+  language: Language;
+  title: string;
+  teachingGoal: string;
+  tutorNotes?: string;
+  approachName?: string | null;
+  studentOpening?: string;
+  starterPrompts?: string[];
+  table: TableHintInput[];
+  checklist: { label: string }[];
+  writing: { title?: string; prompt?: string; placeholder?: string }[];
+  note?: { body?: string } | null;
+  solution?: { prompt?: string } | null;
+  document?: { prompt?: string } | null;
+}
+
+/** 1.1.171 M5 — warn when tutorNotes will be withheld by an active approach. */
+export function notesWithheldHint(
+  tutorNotes: string | undefined,
+  approachName: string | null | undefined,
+): BuilderHint | null {
+  if ((tutorNotes ?? "").trim() && (approachName ?? "").trim()) {
+    return { kind: "notesWithheld", approach: (approachName ?? "").trim() };
+  }
+  return null;
+}
+
+/**
+ * Unified hint collector shared by `ActivityBuilderBody` and `ReviewStep`
+ * (1.1.169 M2 — replaces the two duplicated copies).
+ */
+export function collectActivityBuilderHints(b: BuilderHintSource): BuilderHint[] {
+  const labels = [
+    ...b.table.flatMap((tbl) => [tbl.title, ...tbl.columns.map((c) => c.label)]),
+    ...b.checklist.map((c) => c.label),
+    ...b.writing.map((w) => w.title),
+  ].filter((s): s is string => typeof s === "string" && s.trim() !== "");
+
+  const hints: BuilderHint[] = [];
+  const lang = languageHint({
+    language: b.language,
+    title: b.title,
+    teachingGoal: b.teachingGoal,
+    labels,
+  });
+  if (lang) hints.push(lang);
+  hints.push(...tableHints(b.table));
+
+  const withheld = notesWithheldHint(b.tutorNotes, b.approachName);
+  if (withheld) hints.push(withheld);
+
+  // Student-facing text only (1.1.169).
+  const studentTexts = [
+    b.studentOpening ?? "",
+    ...(b.starterPrompts ?? []),
+    ...b.checklist.map((c) => c.label),
+    b.note?.body ?? "",
+    ...b.writing.flatMap((w) => [w.prompt ?? "", w.placeholder ?? ""]),
+    b.solution?.prompt ?? "",
+    b.document?.prompt ?? "",
+  ];
+  hints.push(...readabilityHints(studentTexts));
+  return hints;
 }

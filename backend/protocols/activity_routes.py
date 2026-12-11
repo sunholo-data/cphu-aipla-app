@@ -95,6 +95,7 @@ class ActivityUpsert(BaseModel):
     title: str = Field(default="", max_length=200)
     teaching_goal: str = Field(default="", alias="teachingGoal", max_length=2000)
     tutor_notes: str = Field(default="", alias="tutorNotes", max_length=2000)
+    task_kind: Literal["explore", "solve"] | None = Field(default=None, alias="taskKind")
     student_opening: OpeningText = Field(default="", alias="studentOpening")
     starter_prompts: StarterPrompts = Field(default_factory=list, alias="starterPrompts")
     opening_by_teacher: bool = Field(default=False, alias="openingByTeacher")
@@ -215,6 +216,7 @@ def _activity_from_body(body: ActivityUpsert, *, owner_uid: str, activity_id: st
         title=body.title,
         teachingGoal=body.teaching_goal,
         tutorNotes=body.tutor_notes,
+        taskKind=body.task_kind,
         studentOpening=body.student_opening,
         starterPrompts=body.starter_prompts,
         openingByTeacher=body.opening_by_teacher,

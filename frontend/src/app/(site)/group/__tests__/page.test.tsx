@@ -384,4 +384,55 @@ describe("/group page — Try as student (preview codes)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(routerReplaceMock).not.toHaveBeenCalled();
   });
+
+  it("waits for its own join when sessionStorage holds an earlier preview session (1.1.167 M1)", async () => {
+    window.sessionStorage.setItem(
+      "aitana:anon_group_session",
+      JSON.stringify({
+        token: "old-token",
+        uid: "anon-previewivorylynx79",
+        group_code: "preview-ivory-lynx-79",
+        expires_at: Date.now() / 1000 + 3600,
+      }),
+    );
+    window.sessionStorage.setItem("aitana:scratch", "from-opener");
+    setUrl("?code=preview-cheery-tiger-84&next=%2Fchat%2Fconcept-dialogue%3Factivity_id%3Dact-1");
+
+    let releaseJoin!: (resp: Response) => void;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          releaseJoin = resolve;
+        }),
+    );
+
+    const Page = await importPage();
+    render(wrap(<Page />));
+
+    // Must not redirect while the new preview's join is still in flight, and
+    // copied opener storage must be cleared.
+    await new Promise((r) => setTimeout(r, 20));
+    expect(routerReplaceMock).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem("aitana:scratch")).toBeNull();
+
+    // Release the join for preview-cheery-tiger-84; now it redirects and stores P2.
+    await act(async () => {
+      releaseJoin({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          token: "new-token",
+          uid: "anon-previewcheerytiger84",
+          expires_at: Date.now() / 1000 + 3600,
+        }),
+      } as Response);
+    });
+
+    await waitFor(() => {
+      expect(routerReplaceMock).toHaveBeenCalledWith("/chat/concept-dialogue?activity_id=act-1");
+    });
+    const stored = JSON.parse(window.sessionStorage.getItem("aitana:anon_group_session") ?? "{}");
+    expect(String(stored.group_code ?? "").toLowerCase()).toBe("preview-cheery-tiger-84");
+    expect(stored.token).toBe("new-token");
+  });
 });

@@ -911,6 +911,7 @@ class GroupWindowResponse(BaseModel):
     last_activity_at: str | None = Field(default=None, alias="lastActivityAt")
     empty: bool
     synopsis: str | None = None
+    synopsis_generated_at: str | None = Field(default=None, alias="synopsisGeneratedAt")
 
 
 #: The window choices the live view offers (1.1.163). Past 20 minutes the
@@ -923,9 +924,10 @@ async def get_group_recent(
     class_id: str = Path(...),
     group_code: str = Path(...),
     minutes: int = Query(10),
+    lang: str = Query("da"),
     user: User = Depends(get_current_user),  # noqa: B008
 ) -> GroupWindowResponse:
-    """What one group did in the last ``minutes`` (5, 10 or 20), counted.
+    """What one group did in the last ``minutes`` (5, 10 or 20), counted + synopsis (1.1.163).
 
     The live view's expanding row (1.1.163). Owner or researcher, like ``/live``.
     The code must be a live code of THIS class: the route takes a code, never a
@@ -941,6 +943,7 @@ async def get_group_recent(
     if group_code not in cls.active_group_codes:
         raise HTTPException(status_code=404, detail="group not found")
 
+    from analytics.group_synopsis import resolve_group_synopsis
     from analytics.group_window import read_group_window
 
     try:
@@ -948,6 +951,14 @@ async def get_group_recent(
     except Exception as exc:
         log.warning("group recent: window read failed for %s (%s)", group_code, type(exc).__name__)
         raise HTTPException(status_code=503, detail="could not read the group's recent activity") from exc
+
+    syn = await resolve_group_synopsis(
+        win,
+        user=user,
+        minutes=minutes,
+        lang=lang,
+        recording_enabled=bool(getattr(cls, "recording_enabled", False)),
+    )
     return GroupWindowResponse(
         groupId=group_code,
         minutes=minutes,
@@ -963,6 +974,8 @@ async def get_group_recent(
         tableEdits=win.table_edits,
         lastActivityAt=win.last_activity_at.isoformat() if win.last_activity_at else None,
         empty=win.empty,
+        synopsis=syn.text if syn else None,
+        synopsisGeneratedAt=syn.generated_at if syn else None,
     )
 
 

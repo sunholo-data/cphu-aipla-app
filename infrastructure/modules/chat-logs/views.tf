@@ -101,6 +101,13 @@ resource "google_bigquery_table" "chat_turns" {
         -- approach in a recording class (FALSE = nothing transcribed in the
         -- window). NULL otherwise, and on every earlier row.
         SAFE_CAST(JSON_VALUE(TO_JSON_STRING(jsonPayload), "$.group_talk_injected") AS BOOL) AS group_talk_injected,
+        -- 1.1.162 M2 (2026-12-08): what triggered this turn — student | greet |
+        -- sim_event | workbench | idle | stuck | group_talk. NULL on earlier rows.
+        JSON_VALUE(TO_JSON_STRING(jsonPayload), "$.trigger") AS trigger,
+        -- 1.1.171 M4 (2026-12-08): deterministic tutor-reply length metrics.
+        SAFE_CAST(SAFE_CAST(JSON_VALUE(TO_JSON_STRING(jsonPayload), "$.reply_words") AS FLOAT64) AS INT64) AS reply_words,
+        SAFE_CAST(SAFE_CAST(JSON_VALUE(TO_JSON_STRING(jsonPayload), "$.reply_sentences") AS FLOAT64) AS INT64) AS reply_sentences,
+        SAFE_CAST(SAFE_CAST(JSON_VALUE(TO_JSON_STRING(jsonPayload), "$.reply_questions") AS FLOAT64) AS INT64) AS reply_questions,
         -- Which build produced this turn. `revision` is Cloud Run's K_REVISION
         -- and is the A/B ARM KEY: traffic tags route to revisions, so when two
         -- versions serve side by side this is what separates the arms. Without

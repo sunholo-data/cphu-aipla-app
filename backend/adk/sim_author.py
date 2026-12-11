@@ -149,10 +149,12 @@ async def _verify_and_store(
     owner: str,
     draft_id: str,
     session_id: str | None,
+    origin: str | None = None,
 ) -> tuple[Any, dict[str, str], int | None]:
     """Run the gates and the browser check and store the result as the draft's next
     version: (verdict, screenshots as base64, version number or None if not stored)."""
     from db.sim_drafts import add_version
+    from sim_authoring.compat import analyze_sim_html
 
     with tempfile.TemporaryDirectory(prefix="simauthor-") as tmp:
         verdict = await verify_draft(
@@ -168,6 +170,8 @@ async def _verify_and_store(
     if m:
         artefact_id = m.group(1)[:64]
 
+    compat_report = analyze_sim_html(index_html or "").to_dict()
+
     try:
         version = await asyncio.to_thread(
             add_version,
@@ -181,6 +185,8 @@ async def _verify_and_store(
             artefact_id=artefact_id,
             hidden_terms=_clean_terms(hidden_terms),
             session_id=session_id,
+            origin=origin,
+            compat_report=compat_report,
         )
     except Exception as exc:  # storage failing must not hide the verdict
         logger.warning("sim draft not stored: %s", type(exc).__name__)
@@ -198,13 +204,27 @@ async def import_draft(index_html: str, catalogue_yaml: str | None, *, owner: st
     """
     import uuid
 
+    from sim_authoring.compat import analyze_sim_html
+
     draft_id = str(uuid.uuid4())
     verdict, _shots, version = await _verify_and_store(
-        index_html, catalogue_yaml, None, owner=owner, draft_id=draft_id, session_id=draft_id
+        index_html,
+        catalogue_yaml,
+        None,
+        owner=owner,
+        draft_id=draft_id,
+        session_id=draft_id,
+        origin="import",
     )
     if version is None:
         raise RuntimeError("the imported draft could not be stored")
-    return {"draftId": draft_id, "version": version, "level": verdict.level, "reasons": verdict.reasons}
+    return {
+        "draftId": draft_id,
+        "version": version,
+        "level": verdict.level,
+        "reasons": verdict.reasons,
+        "compatReport": analyze_sim_html(index_html or "").to_dict(),
+    }
 
 
 async def _check_and_store(

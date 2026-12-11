@@ -98,23 +98,110 @@ def _parse_ts(value: Any) -> float | None:
 
 #: A segment's length when it does not say (the recorder cuts ~50 s segments).
 _DEFAULT_SEGMENT_SECONDS = 50.0
+#: WAV 16-bit, 16 kHz, mono = 32,000 bytes/sec after a 44-byte header.
+_WAV_HEADER_BYTES = 44
+_WAV_BYTES_PER_SECOND = 32000.0
+
+
+def estimate_audio_seconds(doc: dict[str, Any]) -> float:
+    """Estimate a segment's real audio duration in seconds from ``sizeBytes``.
+
+    A laptop sleeping mid-segment can leave ``durationMs`` reporting hours for a
+    19-second file (prod, Nov 2026). ``sizeBytes`` reflects the actual captured
+    WAV audio (16-bit, 16 kHz, mono). Falls back to a clamped ``durationMs``
+    only when ``sizeBytes`` is absent.
+    """
+    size_bytes = doc.get("sizeBytes")
+    if isinstance(size_bytes, (int, float)) and size_bytes > _WAV_HEADER_BYTES:
+        return max(0.0, (float(size_bytes) - _WAV_HEADER_BYTES) / _WAV_BYTES_PER_SECOND)
+    dur = (doc.get("durationMs") or 0) / 1000.0
+    if 0 < dur <= 5 * 60:
+        return float(dur)
+    return 0.0
 
 
 def _runs(segments: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
-    """Split segments into recording runs. Segments carry no device id, so a
-    run is recovered from ``seq`` (0, 1, 2 … per run) and timing: ``createdAt``
-    is when a segment was uploaded, at its END, so the next segment of the same
-    run ends about one segment length later. A segment joins the run whose last
-    segment is one seq below and ended closest to where this one began."""
+    """Split segments into recording runs.
+
+    Segments carrying ``device_id`` (group-recording-coordination M1) are
+    grouped by device, starting a new run whenever ``seq`` resets on that
+    device. Older segments without ``device_id`` fall back to recovering runs
+    from ``seq`` and timing.
+    """
+    by_device: dict[str, list[dict[str, Any]]] = {}
+    legacy: list[dict[str, Any]] = []
+    for seg in sorted(segments, key=lambda s: (s["at"], s["seq"])):
+        dev = seg.get("device_id")
+        if dev:
+            by_device.setdefault(dev, []).append(seg)
+        else:
+            legacy.append(seg)
+
     runs: list[list[dict[str, Any]]] = []
-    for seg in sorted(segments, key=lambda s: s["at"]):
+    for dev_segs in by_device.values():
+        current: list[dict[str, Any]] = []
+        for seg in dev_segs:
+            if current and seg["seq"] <= current[-1]["seq"]:
+                runs.append(current)
+                current = [seg]
+            else:
+                current.append(seg)
+        if current:
+            runs.append(current)
+
+    legacy_runs: list[list[dict[str, Any]]] = []
+    for seg in legacy:
         began = seg["at"] - seg["dur"]
-        candidates = [r for r in runs if r[-1]["seq"] == seg["seq"] - 1 and r[-1]["at"] < seg["at"]]
+        candidates = [
+            r for r in legacy_runs if r[-1]["seq"] == seg["seq"] - 1 and r[-1]["at"] < seg["at"]
+        ]
         if candidates:
             min(candidates, key=lambda r: abs(began - r[-1]["at"])).append(seg)
         else:
-            runs.append([seg])
-    return runs
+            legacy_runs.append([seg])
+
+    return runs + legacy_runs
+
+
+def _select_non_overlapping_runs(runs: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Keep one run per overlap (longest first, tie-break by latest end)."""
+    ordered = sorted(runs, key=lambda r: (len(r), r[-1]["at"]), reverse=True)
+    kept: list[list[dict[str, Any]]] = []
+    for run in ordered:
+        start, end = run[0]["at"], run[-1]["at"]
+        if any(start <= k[-1]["at"] and k[0]["at"] <= end for k in kept):
+            continue
+        kept.append(run)
+    return sorted((s for run in kept for s in run), key=lambda s: (s["at"], s["seq"]))
+
+
+def dedupe_recording_docs(docs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return one non-overlapping set of recording docs in chronological order.
+
+    Used by all transcript readers so historical two-device overlaps never
+    interleave or double-count, while never deleting any stored recording row
+    (group-recording-coordination Q2, decided 2026-12-08).
+    """
+    items: list[dict[str, Any]] = []
+    undated: list[dict[str, Any]] = []
+    for d in docs:
+        at = _parse_ts(d.get("createdAt"))
+        if at is None:
+            undated.append(d)
+            continue
+        dur = estimate_audio_seconds(d) or _DEFAULT_SEGMENT_SECONDS
+        items.append(
+            {
+                "seq": int(d.get("seq") or 0),
+                "at": at,
+                "dur": dur,
+                "device_id": str(d.get("deviceId") or "").strip() or None,
+                "doc": d,
+            }
+        )
+    chosen = [item["doc"] for item in _select_non_overlapping_runs(_runs(items))]
+    undated.sort(key=lambda d: int(d.get("seq") or 0))
+    return chosen + undated
 
 
 def pick_segments(
@@ -138,20 +225,20 @@ def pick_segments(
         at = _parse_ts(d.get("createdAt"))
         if not text or at is None or at < cutoff or at > now + 60:
             continue
-        dur = (d.get("durationMs") or 0) / 1000
+        dur = estimate_audio_seconds(d)
         if not 0 < dur <= 5 * 60:  # absent, or a clock that ran while a laptop slept
             dur = _DEFAULT_SEGMENT_SECONDS
-        segments.append({"seq": int(d.get("seq") or 0), "at": at, "dur": dur, "text": text})
+        segments.append(
+            {
+                "seq": int(d.get("seq") or 0),
+                "at": at,
+                "dur": dur,
+                "text": text,
+                "device_id": str(d.get("deviceId") or "").strip() or None,
+            }
+        )
 
-    runs = sorted(_runs(segments), key=lambda r: (len(r), r[-1]["at"]), reverse=True)
-    kept: list[list[dict[str, Any]]] = []
-    for run in runs:
-        start, end = run[0]["at"], run[-1]["at"]
-        if any(start <= k[-1]["at"] and k[0]["at"] <= end for k in kept):
-            continue
-        kept.append(run)
-
-    chosen = sorted((s for run in kept for s in run), key=lambda s: s["at"])
+    chosen = _select_non_overlapping_runs(_runs(segments))
     total = 0
     out: list[dict[str, Any]] = []
     for seg in reversed(chosen):

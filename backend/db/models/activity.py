@@ -111,6 +111,9 @@ class Activity(BaseModel):
     # 1.1.141 M3 — see ActivityConfig.tutor_notes. Visible and editable in the
     # builder; reaches the tutor only when the activity has no teaching approach.
     tutor_notes: str = Field(default="", alias="tutorNotes", max_length=2000)
+    # 1.1.168 M1 — whether today's activity is an open exploration or a problem
+    # to solve. None = unset (every existing activity composes byte-identically).
+    task_kind: Literal["explore", "solve"] | None = Field(default=None, alias="taskKind")
     student_opening: OpeningText = Field(default="", alias="studentOpening")
     starter_prompts: StarterPrompts = Field(default_factory=list, alias="starterPrompts")
     opening_by_teacher: bool = Field(default=False, alias="openingByTeacher")

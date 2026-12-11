@@ -32,8 +32,8 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from datetime import UTC, datetime
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import Any, Literal
 
 from db.firestore import get_document, set_document
 
@@ -134,3 +134,187 @@ def read_work(group_ids: list[str]) -> dict[str, dict[str, Any]]:
             "last_seen_at": _parse(data.get("lastSeenAt")),
         }
     return out
+
+
+# ---------------------------------------------------------------------------
+# Group-wide recording lock (group-recording-coordination M2, decided 2026-12-08)
+# ---------------------------------------------------------------------------
+
+#: Seconds without a pulse/upload before a recording lock holder is considered stale.
+RECORDING_LOCK_TTL_S = 60.0
+
+#: Grace window (seconds) after an explicit takeover during which the displaced
+#: device's single in-flight segment is still accepted (audio is research data).
+TAKEOVER_GRACE_S = 120.0
+
+RecordingStatus = Literal["none", "this_device", "another_device"]
+
+
+def _active_recording_holder(data: dict[str, Any] | None, now: datetime) -> str | None:
+    if not data:
+        return None
+    holder = data.get("recordingDevice")
+    hb = _parse(data.get("recordingHeartbeatAt"))
+    if not isinstance(holder, str) or not holder or hb is None:
+        return None
+    if (now - hb).total_seconds() > RECORDING_LOCK_TTL_S:
+        return None
+    return holder
+
+
+def get_recording_status(
+    group_id: str,
+    device_id: str | None = None,
+    *,
+    now: datetime | None = None,
+) -> RecordingStatus:
+    """Return whether ``none``, ``this_device`` or ``another_device`` holds the lock."""
+    if not group_id:
+        return "none"
+    now_dt = now or datetime.now(UTC)
+    data = get_document(COLLECTION, group_id)
+    holder = _active_recording_holder(data, now_dt)
+    if holder is None:
+        return "none"
+    if device_id and holder == device_id:
+        return "this_device"
+    return "another_device"
+
+
+def acquire_recording_lock(
+    group_id: str,
+    device_id: str,
+    *,
+    takeover: bool = False,
+    now: datetime | None = None,
+) -> tuple[bool, str | None]:
+    """Claim the group's recording lock for ``device_id``.
+
+    Returns ``(acquired, holder_device_id)``. When ``takeover=True`` displaces
+    an active holder, the displaced device is granted a one-segment grace window
+    (``previousRecordingDevice`` / ``previousRecordingUntil``) so an in-flight
+    segment is never lost.
+    """
+    now_dt = now or datetime.now(UTC)
+    data = get_document(COLLECTION, group_id)
+    holder = _active_recording_holder(data, now_dt)
+
+    if holder is not None and holder != device_id and not takeover:
+        return False, holder
+
+    patch: dict[str, Any] = {
+        "recordingDevice": device_id,
+        "recordingHeartbeatAt": now_dt.isoformat(),
+    }
+    if holder is not None and holder != device_id and takeover:
+        patch["previousRecordingDevice"] = holder
+        patch["previousRecordingUntil"] = (now_dt + timedelta(seconds=TAKEOVER_GRACE_S)).isoformat()
+    set_document(COLLECTION, group_id, patch, merge=True)
+    return True, device_id
+
+
+def refresh_recording_heartbeat(
+    group_id: str | None,
+    device_id: str | None,
+    *,
+    now: datetime | None = None,
+) -> RecordingStatus:
+    """Refresh the heartbeat if ``device_id`` holds the lock, and return status.
+
+    Called from the group pulse endpoint. Never raises.
+    """
+    if not group_id:
+        return "none"
+    try:
+        now_dt = now or datetime.now(UTC)
+        data = get_document(COLLECTION, group_id)
+        holder = _active_recording_holder(data, now_dt)
+        if holder is None:
+            return "none"
+        if device_id and holder == device_id:
+            if _due(group_id, "recording_hb", time.monotonic()):
+                set_document(
+                    COLLECTION,
+                    group_id,
+                    {"recordingHeartbeatAt": now_dt.isoformat()},
+                    merge=True,
+                )
+            return "this_device"
+        return "another_device"
+    except Exception:
+        log.warning("group_work: recording heartbeat check failed", exc_info=True)
+        return "none"
+
+
+def release_recording_lock(group_id: str, device_id: str) -> None:
+    """Release the lock if ``device_id`` currently holds it."""
+    if not group_id or not device_id:
+        return
+    data = get_document(COLLECTION, group_id)
+    if not data or data.get("recordingDevice") != device_id:
+        return
+    set_document(
+        COLLECTION,
+        group_id,
+        {"recordingDevice": None, "recordingHeartbeatAt": None},
+        merge=True,
+    )
+
+
+def check_upload_allowed(
+    group_id: str,
+    device_id: str | None,
+    *,
+    now: datetime | None = None,
+) -> tuple[bool, bool]:
+    """Check whether ``device_id`` may upload a segment for ``group_id``.
+
+    Returns ``(allowed, is_takeover_tail)``.
+    - If no active lock exists: claims it for ``device_id`` (when provided) and allows.
+    - If ``device_id`` is the active holder: refreshes heartbeat and allows.
+    - If ``device_id`` was just displaced by a takeover and is within the grace
+      window: consumes the one-segment grace slot and returns ``(True, True)``
+      so the in-flight segment is kept while the next upload is refused.
+    - Otherwise: returns ``(False, False)``.
+    """
+    now_dt = now or datetime.now(UTC)
+    data = get_document(COLLECTION, group_id)
+    holder = _active_recording_holder(data, now_dt)
+
+    if holder is None:
+        if device_id:
+            set_document(
+                COLLECTION,
+                group_id,
+                {
+                    "recordingDevice": device_id,
+                    "recordingHeartbeatAt": now_dt.isoformat(),
+                },
+                merge=True,
+            )
+        return True, False
+
+    if device_id and holder == device_id:
+        set_document(
+            COLLECTION,
+            group_id,
+            {"recordingHeartbeatAt": now_dt.isoformat()},
+            merge=True,
+        )
+        return True, False
+
+    # Displaced device's one in-flight segment survives a takeover.
+    if device_id and data:
+        prev_dev = data.get("previousRecordingDevice")
+        prev_until = _parse(data.get("previousRecordingUntil"))
+        if prev_dev == device_id and prev_until is not None and now_dt <= prev_until:
+            set_document(
+                COLLECTION,
+                group_id,
+                {"previousRecordingDevice": None, "previousRecordingUntil": None},
+                merge=True,
+            )
+            return True, True
+
+    return False, False
+
