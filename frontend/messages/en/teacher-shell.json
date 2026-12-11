@@ -50,6 +50,9 @@
     "inherited": "Inherited from a cited document — change it by re-filing that document"
   },
   "TeacherNav": {
+    "setup": "Setup",
+    "setupDescription": "Manage materials, tutors and teacher settings.",
+    "closeSetup": "Close setup",
     "classes": "Classes",
     "activities": "Activities",
     "materials": "Materials",

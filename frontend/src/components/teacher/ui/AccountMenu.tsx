@@ -32,6 +32,7 @@ export function AccountMenu({
   onSignOut,
   isResearcher = false,
   isProgrammeAdmin = false,
+  showSetupLinks = true,
 }: {
   /** The accessible identity — the email leads (see the shell's reasoning). */
   label: string;
@@ -39,6 +40,7 @@ export function AccountMenu({
   onSignOut: () => void;
   isResearcher?: boolean;
   isProgrammeAdmin?: boolean;
+  showSetupLinks?: boolean;
 }) {
   const t = useT("AccountMenu");
   const tLang = useT("LanguageSwitch");
@@ -99,18 +101,22 @@ export function AccountMenu({
               </span>
             ) : null}
           </DropdownMenu.Label>
-          <DropdownMenu.Item asChild className={itemCls}>
-            <Link href="/teacher/research/frameworks">
-              <UserRound className="h-4 w-4" aria-hidden="true" />
-              {t("tutors")}
-            </Link>
-          </DropdownMenu.Item>
-          <DropdownMenu.Item asChild className={itemCls}>
-            <Link href="/teacher/settings">
-              <Settings className="h-4 w-4" aria-hidden="true" />
-              {t("settings")}
-            </Link>
-          </DropdownMenu.Item>
+          {showSetupLinks ? (
+            <>
+              <DropdownMenu.Item asChild className={itemCls}>
+                <Link href="/teacher/research/frameworks">
+                  <UserRound className="h-4 w-4" aria-hidden="true" />
+                  {t("tutors")}
+                </Link>
+              </DropdownMenu.Item>
+              <DropdownMenu.Item asChild className={itemCls}>
+                <Link href="/teacher/settings">
+                  <Settings className="h-4 w-4" aria-hidden="true" />
+                  {t("settings")}
+                </Link>
+              </DropdownMenu.Item>
+            </>
+          ) : null}
           {/* 1.1.108 — the teacher's OWN language, remembered in this browser.
               Not the students': that is each activity's language setting. */}
           <div className="flex items-center gap-2 px-2.5 py-1.5">
