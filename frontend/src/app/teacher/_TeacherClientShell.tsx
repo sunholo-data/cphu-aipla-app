@@ -74,6 +74,8 @@ export function TeacherClientShell({ children }: { children: ReactNode }) {
   // Render children bare (no header) so the sign-in page itself is visible.
   if (!user && !isLocalMode()) return <>{children}</>;
 
+  const compact = process.env.NEXT_PUBLIC_TEACHER_COMPACT_SHELL === "1" && !focused;
+
   const account = user as
     | { displayName?: string | null; email?: string | null; photoURL?: string | null }
     | null;
@@ -148,6 +150,7 @@ export function TeacherClientShell({ children }: { children: ReactNode }) {
                 "Forsker" pill went. */}
             <AccountMenu
               label={accountLabel}
+              showSetupLinks={!compact}
               isResearcher={isResearcher}
               isProgrammeAdmin={isProgrammeAdmin}
               onSignOut={() => {
@@ -191,14 +194,14 @@ export function TeacherClientShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <div className={cn("mx-auto flex w-full flex-1 px-4 sm:px-6", containerMax)}>
-        {focused ? null : <TeacherNav />}
+      <div className={cn("mx-auto flex w-full flex-1 px-4 sm:px-6", compact && "flex-col", containerMax)}>
+        {focused ? null : <TeacherNav compact={compact} />}
         {/* pb-24 on mobile clears the fixed bottom nav bar; reset at md. */}
-        <div className={cn("flex min-w-0 flex-1 flex-col", !focused && "md:pl-6")}>
+        <div className={cn("flex min-w-0 flex-1 flex-col", !focused && !compact && "md:pl-6")}>
           <main
             id="teacher-main"
             tabIndex={-1}
-            className={cn("flex-1 py-6 outline-none sm:py-8", focused ? "pb-6" : "pb-24 md:pb-8")}
+            className={cn("flex-1 py-6 outline-none sm:py-8", focused || compact ? "pb-6" : "pb-24 md:pb-8")}
           >
             {children}
           </main>

@@ -2,6 +2,7 @@
 
 import { type ComponentType, useEffect, useState } from "react";
 import Link from "next/link";
+import * as Dialog from "@radix-ui/react-dialog";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
@@ -12,7 +13,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ShieldCheck,
+  SlidersHorizontal,
   Users,
+  X,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -112,9 +115,10 @@ function isActive(pathname: string, match: string[]): boolean {
  * viewport. Position:fixed on the bottom bar means its DOM location is
  * irrelevant, so the shell renders this once beside the main content.
  */
-export function TeacherNav() {
+export function TeacherNav({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname() ?? "";
   const t = useT("TeacherNav");
+  const tAccount = useT("AccountMenu");
   // A researcher is a teacher with two extra switches (the All-scope toggles
   // on Classes and Activities) and Insights tabs — plus ONE extra destination,
   // Programme. The parallel /teacher/research/* tree that used to add three
@@ -133,6 +137,21 @@ export function TeacherNav() {
     ...(simsEnabled ? [{ ...SIMS_DESTINATION, locked: simsAccess === "off" }] : []),
     ...DESTINATIONS.slice(3),
     ...(isResearcher || isProgrammeAdmin ? [PROGRAMME_DESTINATION] : []),
+  ];
+  const dailyDestinations = destinations.filter(({ label }) =>
+    label === "classes" || label === "activities" || label === "insights",
+  );
+  const setupDestinations = [
+    ...destinations
+      .filter((destination) => !dailyDestinations.includes(destination))
+      .map(({ href, match, locked, label }) => ({ href, match, locked, text: t(label) })),
+    {
+      href: "/teacher/research/frameworks",
+      match: ["/teacher/research/frameworks"],
+      text: tAccount("tutors"),
+      locked: undefined,
+    },
+    { href: "/teacher/settings", match: ["/teacher/settings"], text: tAccount("settings"), locked: undefined },
   ];
   // Collapse the desktop rail to an icon strip to give app-like surfaces (the
   // activity builder) more room. Persisted so it stays across navigation +
@@ -159,67 +178,74 @@ export function TeacherNav() {
   return (
     <>
       {/* Desktop: left rail */}
-      <nav
-        aria-label={t("sections")}
-        className={cn(
-          "hidden shrink-0 md:flex md:flex-col md:gap-1 md:border-r md:border-border md:py-4",
-          collapsed ? "md:w-14 md:items-center md:pr-2" : "md:w-52 md:pr-3",
-        )}
-      >
-        <button
-          type="button"
-          onClick={toggleCollapsed}
-          aria-label={collapsed ? t("expand") : t("collapse")}
-          aria-expanded={!collapsed}
-          title={collapsed ? t("expand") : t("collapse")}
+      {!compact ? (
+        <nav
+          aria-label={t("sections")}
           className={cn(
-            "mb-1 flex items-center rounded py-2 text-muted-foreground hover:bg-accent hover:text-foreground",
-            collapsed ? "justify-center px-0" : "gap-2 px-3",
+            "hidden shrink-0 md:flex md:flex-col md:gap-1 md:border-r md:border-border md:py-4",
+            collapsed ? "md:w-14 md:items-center md:pr-2" : "md:w-52 md:pr-3",
           )}
         >
-          {collapsed ? (
-            <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-          )}
-          {!collapsed ? <span className="text-xs font-medium">{t("collapseShort")}</span> : null}
-        </button>
-        {destinations.map((d) => {
-          const active = isActive(pathname, d.match);
-          const Icon = d.icon;
-          return (
-            <Link
-              key={d.href}
-              href={d.href}
-              aria-current={active ? "page" : undefined}
-              title={d.locked ? t("lockedHint") : collapsed ? t(d.label) : undefined}
-              data-locked={d.locked ? "true" : undefined}
-              className={cn(
-                "flex items-center rounded text-sm font-medium",
-                collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2",
-                active
-                  ? "bg-accent text-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
-                d.locked && "opacity-50",
-              )}
-            >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              {collapsed ? <span className="sr-only">{t(d.label)}</span> : t(d.label)}
-              {!collapsed && d.locked ? <Lock className="ml-auto h-3 w-3" aria-hidden="true" /> : null}
-              {/* `title` never reaches touch users or many screen readers. */}
-              {d.locked ? <span className="sr-only">{` — ${t("lockedHint")}`}</span> : null}
-            </Link>
-          );
-        })}
-      </nav>
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? t("expand") : t("collapse")}
+            aria-expanded={!collapsed}
+            title={collapsed ? t("expand") : t("collapse")}
+            className={cn(
+              "mb-1 flex items-center rounded py-2 text-muted-foreground hover:bg-accent hover:text-foreground",
+              collapsed ? "justify-center px-0" : "gap-2 px-3",
+            )}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+            )}
+            {!collapsed ? <span className="text-xs font-medium">{t("collapseShort")}</span> : null}
+          </button>
+          {destinations.map((d) => {
+            const active = isActive(pathname, d.match);
+            const Icon = d.icon;
+            return (
+              <Link
+                key={d.href}
+                href={d.href}
+                aria-current={active ? "page" : undefined}
+                title={d.locked ? t("lockedHint") : collapsed ? t(d.label) : undefined}
+                data-locked={d.locked ? "true" : undefined}
+                className={cn(
+                  "flex items-center rounded text-sm font-medium",
+                  collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2",
+                  active
+                    ? "bg-accent text-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                  d.locked && "opacity-50",
+                )}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                {collapsed ? <span className="sr-only">{t(d.label)}</span> : t(d.label)}
+                {!collapsed && d.locked ? <Lock className="ml-auto h-3 w-3" aria-hidden="true" /> : null}
+                {/* `title` never reaches touch users or many screen readers. */}
+                {d.locked ? <span className="sr-only">{` — ${t("lockedHint")}`}</span> : null}
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
 
-      {/* Mobile: bottom bar */}
+      {/* Compact top navigation or the default mobile bottom bar. */}
       <nav
-        ref={bottomBarRef}
+        ref={compact ? undefined : bottomBarRef}
         aria-label={t("sections")}
-        className="fixed inset-x-0 bottom-0 z-20 flex items-stretch border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+        className={cn(
+          "flex items-stretch bg-background",
+          compact
+            ? "border-b border-border sm:gap-2"
+            : "fixed inset-x-0 bottom-0 z-20 border-t border-border pb-[env(safe-area-inset-bottom)] md:hidden",
+        )}
       >
-        {destinations.map((d) => {
+        {(compact ? dailyDestinations : destinations).map((d) => {
           const active = isActive(pathname, d.match);
           const Icon = d.icon;
           return (
@@ -235,7 +261,9 @@ export function TeacherNav() {
                 // the last one off the edge ("Vejledninger" was cut off
                 // before it moved into the Help menu).
                 "flex min-w-0 flex-1 basis-0 flex-col items-center gap-0.5 px-0.5 py-2 text-[11px] font-medium",
+                compact && "border-b-2 border-transparent sm:flex-none sm:flex-row sm:gap-2 sm:px-4",
                 active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                compact && active && "border-primary",
                 d.locked && "opacity-50",
               )}
             >
@@ -245,6 +273,65 @@ export function TeacherNav() {
             </Link>
           );
         })}
+        {compact ? (
+          <Dialog.Root key={pathname}>
+            <Dialog.Trigger
+              className={cn(
+                "flex min-w-0 flex-1 basis-0 flex-col items-center gap-0.5 border-b-2 border-transparent px-0.5 py-2 text-[11px] font-medium text-muted-foreground hover:text-foreground sm:ml-auto sm:flex-none sm:flex-row sm:gap-2 sm:px-4",
+                setupDestinations.some(({ match }) => isActive(pathname, match)) && "border-primary text-primary",
+              )}
+            >
+              <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+              <span className="max-w-full truncate">{t("setup")}</span>
+            </Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
+              <Dialog.Content className="fixed inset-y-0 right-0 z-50 w-full max-w-sm overflow-y-auto border-l border-border bg-background p-5 shadow-xl">
+                <div className="flex items-center justify-between gap-4">
+                  <Dialog.Title className="text-lg font-semibold">{t("setup")}</Dialog.Title>
+                  <Dialog.Close asChild>
+                    <button
+                      type="button"
+                      aria-label={t("closeSetup")}
+                      className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    >
+                      <X className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </Dialog.Close>
+                </div>
+                <Dialog.Description className="sr-only">{t("setupDescription")}</Dialog.Description>
+                <ul className="mt-4 space-y-1">
+                  {setupDestinations.map(({ href, match, text, locked }) => {
+                    const active = isActive(pathname, match);
+                    return (
+                      <li key={href}>
+                        <Dialog.Close asChild>
+                          <Link
+                            href={href}
+                            aria-current={active ? "page" : undefined}
+                            className={cn(
+                              "flex items-center justify-between gap-2 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent",
+                              active && "bg-accent",
+                              locked && "opacity-60",
+                            )}
+                          >
+                            {text}
+                            {locked ? (
+                              <>
+                                <Lock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                                <span className="sr-only">{` — ${t("lockedHint")}`}</span>
+                              </>
+                            ) : null}
+                          </Link>
+                        </Dialog.Close>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
+        ) : null}
       </nav>
     </>
   );

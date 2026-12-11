@@ -50,6 +50,9 @@
     "inherited": "Arvet fra et citeret dokument — ændr det ved at omarkivere dokumentet"
   },
   "TeacherNav": {
+    "setup": "Opsætning",
+    "setupDescription": "Administrér materialer, tutorer og lærerindstillinger.",
+    "closeSetup": "Luk opsætning",
     "classes": "Klasser",
     "activities": "Aktiviteter",
     "materials": "Materialer",

@@ -22,12 +22,16 @@ vi.mock("@/lib/firebase", () => ({
   getIsProgrammeAdmin: () => Promise.resolve(false),
   subscribeToAuthState: () => () => {},
 }));
+vi.mock("@/hooks/useMyFeature", () => ({ useMyFeature: () => "off" }));
 vi.mock("@/lib/localMode", () => ({ isLocalMode: () => false }));
 // The help co-pilot flag. Off by default here: the Help menu must still render.
 const flags = vi.hoisted(() => ({ aiplaHelp: false }));
 vi.mock("@/hooks/useTeacherFeature", () => ({
   useTeacherFeature: (name: string) => (name === "aiplaHelp" ? flags.aiplaHelp : false),
 }));
+// The shell suite covers the Help entry, with the chat renderer isolated.
+vi.mock("@/components/teacher/copilot/TeacherCopilot", () => ({ TeacherCopilot: () => null }));
+vi.mock("@/components/teacher/copilot/FloatingCopilot", () => ({ FloatingCopilot: () => null }));
 vi.mock("@/components/site/SiteFooter", () => ({ SiteFooter: () => <footer>footer</footer> }));
 
 import { TeacherClientShell } from "@/app/teacher/_TeacherClientShell";
@@ -51,6 +55,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("TeacherClientShell", () => {
@@ -74,6 +79,36 @@ describe("TeacherClientShell", () => {
     expect(screen.getByRole("menuitem", { name: /Sign out/ })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: /Settings/ })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: /Tutors/ })).toBeInTheDocument();
+  });
+
+  it("keeps daily destinations upfront in the compact shell and restores focus after Setup closes", async () => {
+    vi.stubEnv("NEXT_PUBLIC_TEACHER_COMPACT_SHELL", "1");
+    vi.spyOn(researcherHook, "useIsResearcher").mockReturnValue(true);
+    navState.pathname = "/teacher/materials";
+    const user = userEvent.setup();
+    render(<TeacherClientShell><p>page content</p></TeacherClientShell>);
+
+    expect(screen.getByRole("link", { name: "Classes" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Activities" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Insights" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Materials" })).toBeNull();
+
+    const setup = screen.getByRole("button", { name: "Setup" });
+    await user.click(setup);
+    expect(screen.getByRole("dialog", { name: "Setup" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Materials" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Tutors" })).toHaveAttribute("href", "/teacher/research/frameworks");
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/teacher/settings");
+    expect(screen.getByRole("link", { name: "Programme" })).toHaveAttribute("href", "/teacher/programme");
+    expect(screen.queryByRole("link", { name: "Sim workshop" })).toBeNull();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(setup).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: /account menu/i }));
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
   });
 
   // 2026-11-12 — the new-activity wizard is a focused flow with its own sticky
