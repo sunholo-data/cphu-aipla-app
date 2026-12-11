@@ -31,6 +31,7 @@ PURPOSES: dict[str, str] = {
     "curriculum_summary": "the short summary stored with a curriculum document",
     "structured_extract": "JSON extracted from parsed document blocks",
     "concept_map_suggest": "a concept map suggested from a teaching goal (new-activity wizard, teacher waits)",
+    "stt_recording": "background transcription of recorded classroom audio segments (off-request, smart tier)",
 }
 
 #: Env vars that predate the ``<PURPOSE>_MODEL`` convention and still work.

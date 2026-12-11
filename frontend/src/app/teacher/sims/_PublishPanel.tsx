@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { useT } from "@/i18n";
@@ -8,6 +9,7 @@ import {
   TeacherSimError,
   publishSimVersion,
   requestLibrary,
+  trySimWithTutor,
   withdrawTeacherSim,
   type TeacherSim,
 } from "@/lib/teacherSimsApi";
@@ -35,10 +37,38 @@ export function PublishPanel({
   const [reasons, setReasons] = useState<string[] | null>(null);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState("");
+  const [trying, setTrying] = useState(false);
+  const [trialActivityId, setTrialActivityId] = useState<string | null>(null);
 
   const live = published?.status === "live" ? published : null;
   const isCurrent = !!live && live.draftVersion === latest.version;
   const canPublish = (latest.level ?? 0) >= 3;
+
+  const tryWithTutor = async (simId: string) => {
+    setReasons(null);
+    // Open the tab synchronously inside the click so popup blockers allow it.
+    const tab = window.open("", "_blank");
+    if (!tab) {
+      setReasons([t("tryPopupBlocked")]);
+      return;
+    }
+    setTrying(true);
+    try {
+      const trial = await trySimWithTutor(simId);
+      setTrialActivityId(trial.activityId);
+      tab.opener = null;
+      tab.location.href = trial.joinUrl;
+    } catch (err) {
+      tab.close();
+      setReasons(
+        err instanceof TeacherSimError && err.reasons.length
+          ? err.reasons
+          : [t("error")],
+      );
+    } finally {
+      setTrying(false);
+    }
+  };
 
   const run = async (fn: () => Promise<TeacherSim>) => {
     setBusy(true);
@@ -108,7 +138,27 @@ export function PublishPanel({
               {t("declined", { note: live.libraryDeclined.note || "—" })}
             </p>
           ) : null}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busy || trying}
+              onClick={() => void tryWithTutor(live.id)}
+              data-testid="sim-try-with-tutor"
+              className="rounded border border-border bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+            >
+              {trying ? t("tryingWithTutor") : t("tryWithTutor")}
+            </button>
+            <Link
+              href={
+                trialActivityId
+                  ? `/teacher/activities/${encodeURIComponent(trialActivityId)}`
+                  : `/teacher/activities/new?simId=${encodeURIComponent(live.id)}`
+              }
+              data-testid="sim-create-activity"
+              className="rounded border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+            >
+              {trialActivityId ? t("editActivity") : t("createActivity")}
+            </Link>
             {live.scope === "classes" && !live.libraryRequested && !asking ? (
               <button
                 type="button"

@@ -257,3 +257,36 @@ def test_no_screenshot_is_a_404_not_an_error():
     assert _client(OWNER).get("/api/artefacts/otto-mine/screenshot/700").status_code == 404
     assert _client(OWNER).get("/api/artefacts/otto-mine/screenshot/9000").status_code == 404
     assert _client(OWNER).get("/api/artefacts/no-such-sim/screenshot/700").status_code == 404
+
+
+def test_try_with_tutor_creates_reusable_draft_wrapper_and_preview_group(monkeypatch):
+    from db.activities import get_activity
+    from protocols import teacher_sim_routes as tsr
+
+    _add()
+    assert _publish().status_code == 200
+    monkeypatch.setenv("GROUP_AUTH_SIGNING_SECRET", "test-secret-key-for-sim-trial")
+    monkeypatch.setattr(tsr, "_resolve_concept_dialogue_skill_id", lambda: "skill-concept-1")
+
+    r1 = _client(OWNER).post("/api/teacher-sims/otto-mine/try-with-tutor")
+    assert r1.status_code == 201
+    b1 = r1.json()
+    assert b1["activityId"].startswith("act-")
+    assert b1["code"].startswith("preview-")
+    assert f"activity_id={b1['activityId']}" in b1["next"]
+    assert "/group?code=preview-" in b1["joinUrl"]
+
+    act = get_activity(b1["activityId"])
+    assert act is not None
+    assert act.artefact_id == "otto-mine"
+    assert act.visibility == "draft"
+    assert act.workbench_type == "app"
+
+    # Second click reuses the same wrapper activity (no duplicate drafts).
+    r2 = _client(OWNER).post("/api/teacher-sims/otto-mine/try-with-tutor")
+    assert r2.status_code == 201
+    assert r2.json()["activityId"] == b1["activityId"]
+    assert r2.json()["code"] != b1["code"]
+
+    # Another teacher cannot trial a classes-only sim they don't own.
+    assert _client(OTHER).post("/api/teacher-sims/otto-mine/try-with-tutor").status_code == 404

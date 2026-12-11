@@ -19,6 +19,7 @@ const render = (ui: ReactElement, options?: RenderOptions) =>
 interface FakeUtterance {
   text: string;
   lang: string;
+  voice?: SpeechSynthesisVoice | null;
   rate: number;
   onend: (() => void) | null;
   onerror: (() => void) | null;
@@ -70,12 +71,12 @@ describe("ReadAloudButton", () => {
     expect(screen.getByRole("button", { name: /read aloud/i })).toBeInTheDocument();
   });
 
-  it("clicks → speaks with the configured text + lang", () => {
+  it("clicks → speaks with the configured text + normalized BCP-47 lang", () => {
     render(<ReadAloudButton text="Hej studerende" lang="da" />);
     fireEvent.click(screen.getByRole("button", { name: /read aloud/i }));
     expect(speakMock).toHaveBeenCalledTimes(1);
     expect(lastUtt?.text).toBe("Hej studerende");
-    expect(lastUtt?.lang).toBe("da");
+    expect(lastUtt?.lang).toBe("da-DK");
   });
 
   it("clicks twice → second click cancels the in-flight utterance", () => {
@@ -157,17 +158,47 @@ describe("ReadAloudButton", () => {
     expect(lastUtt?.text).toContain("step one");
   });
 
+  it("strips LaTeX macros and braces inside inline math (wide-seal-54 regression)", () => {
+    render(
+      <ReadAloudButton
+        text={"Prøve med $100\\,000$ kerner ved $0\\,\\text{s}$ og eksponent $-0{,}005x$"}
+        lang="da"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    expect(lastUtt?.text).toBe("Prøve med 100000 kerner ved 0 sekunder og eksponent -0.005x");
+    expect(lastUtt?.text).not.toMatch(/[\\{}$]/);
+  });
+
+  it("picks an explicit da-DK browser voice even when nb-NO appears first", () => {
+    const noVoice = { lang: "nb-NO", name: "Nora" } as SpeechSynthesisVoice;
+    const daVoice = { lang: "da-DK", name: "Sara" } as SpeechSynthesisVoice;
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        speak: speakMock,
+        cancel: cancelMock,
+        speaking: false,
+        getVoices: () => [noVoice, daVoice],
+      },
+    });
+    render(<ReadAloudButton text="Hej fra Fysik B" lang="da" />);
+    fireEvent.click(screen.getByRole("button"));
+    expect(lastUtt?.lang).toBe("da-DK");
+    expect(lastUtt?.voice).toBe(daVoice);
+  });
+
   it("auto-detects Danish text and overrides the lang prop", () => {
     // Caller passed lang="en" but text contains Danish-only chars.
     render(<ReadAloudButton text="Hvad er den næste øvelse?" lang="en" />);
     fireEvent.click(screen.getByRole("button"));
-    expect(lastUtt?.lang).toBe("da");
+    expect(lastUtt?.lang).toBe("da-DK");
   });
 
   it("respects lang prop when text has no Danish-only chars", () => {
     render(<ReadAloudButton text="What is the next exercise?" lang="en" />);
     fireEvent.click(screen.getByRole("button"));
-    expect(lastUtt?.lang).toBe("en");
+    expect(lastUtt?.lang).toBe("en-US");
   });
 
   it("substitutes physics units (English): m/s² becomes 'meters per second squared'", () => {

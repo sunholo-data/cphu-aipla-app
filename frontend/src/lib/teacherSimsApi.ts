@@ -105,6 +105,21 @@ export async function withdrawTeacherSim(simId: string): Promise<TeacherSim> {
   ).sim;
 }
 
+export interface SimTrialResponse {
+  activityId: string;
+  code: string;
+  next: string;
+  joinUrl: string;
+}
+
+export async function trySimWithTutor(simId: string): Promise<SimTrialResponse> {
+  return post<SimTrialResponse>(
+    `${BASE}/${encodeURIComponent(simId)}/try-with-tutor`,
+    {},
+    "try sim with tutor",
+  );
+}
+
 export async function listLibraryRequests(): Promise<TeacherSim[]> {
   return (
     await readJson<{ requests: TeacherSim[] }>(
