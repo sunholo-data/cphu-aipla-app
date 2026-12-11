@@ -6,6 +6,11 @@ import { TableEditor, newTable, type TableEditorValue } from "./TableEditor";
 import type { ActivityBuilder } from "@/hooks/useActivityBuilder";
 import { useT } from "@/i18n";
 
+export function previewTableEnabled(editor: string | null): boolean {
+  const project = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  return editor === "preview" && (project === "aipla-dev-2026" || project === "aipla-test-2026");
+}
+
 export type PreviewTableBuilder = Pick<ActivityBuilder, "table" | "setTable" | "nextElementKey">;
 
 export function PreviewTableAction({ builder }: { builder: PreviewTableBuilder }) {

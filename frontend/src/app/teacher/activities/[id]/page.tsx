@@ -1,5 +1,6 @@
 "use client";
 
+import { previewTableEnabled } from "@/components/teacher/PreviewTableAction";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -295,7 +296,7 @@ export default function TeacherActivityConfigPage() {
         className="flex flex-col gap-5 [&_button]:scroll-mb-20 [&_input]:scroll-mb-20 [&_select]:scroll-mb-20 [&_textarea]:scroll-mb-20"
       >
         <ActivityBuilderBody
-          editablePreview={process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === "aipla-test-2026" && searchParams.get("editor") === "preview"}
+          editablePreview={previewTableEnabled(searchParams.get("editor"))}
           builder={builder}
           activityId={activityId}
           tutorSummary={
