@@ -4,6 +4,7 @@ import { ArrowUpRight, ChevronUp, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
+import { ActivityCanvas } from "./ActivityCanvas";
 import { ActivityPreview } from "@/components/teacher/ActivityPreview";
 import { ActivityOpeningEditor } from "@/components/teacher/ActivityOpeningEditor";
 import { BuilderHints } from "@/components/teacher/BuilderHints";
@@ -85,6 +86,90 @@ export function ActivityBuilderBody({
         entry.ask(t("proposeConceptMap"));
       }
     : undefined;
+  const lessonSettings = (
+    <div className="flex flex-col gap-4">
+      <BuilderSection section={SECTION.setup}>
+        {/* 1.1.151 F2b — the students' language sits NEXT TO the title: two
+            activities of a Danish class ran an English tutor because this
+            field sat lower down and nobody saw its value. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+          <div className="min-w-0 flex-1">
+            <Field label={t("name")} htmlFor="activity-title">
+              <input
+                id="activity-title"
+                type="text"
+                value={b.title}
+                onChange={(e) => b.setTitle(e.target.value)}
+                placeholder={t("namePlaceholder")}
+                maxLength={200}
+                className="w-full rounded-md border border-border px-3 py-2 text-sm"
+              />
+            </Field>
+          </div>
+          {/* The STUDENTS' language (data on the activity) — not the teacher's own
+              DA | EN setting, which only changes this screen (1.1.108). */}
+          <div className="sm:w-44">
+            <Field label={t("language")} htmlFor="activity-language">
+              <select
+                id="activity-language"
+                value={b.language}
+                onChange={(e) => b.setLanguage(e.target.value as ActivityBuilder["language"])}
+                className="w-full rounded-md border border-border px-3 py-2 text-sm"
+              >
+                {/* Endonyms: each language named in itself, never translated. */}
+                <option value="da" translate="no">
+                  Dansk
+                </option>
+                <option value="en" translate="no">
+                  English
+                </option>
+              </select>
+            </Field>
+          </div>
+        </div>
+        <span className="-mt-2 text-xs text-muted-foreground">{t("languageHelp")}</span>
+
+        {classControl}
+      </BuilderSection>
+
+      <BuilderSection section={SECTION.lesson}>
+        <Field label={t("goal")} htmlFor="activity-goal">
+          <textarea
+            id="activity-goal"
+            value={b.teachingGoal}
+            onChange={(e) => b.setTeachingGoal(e.target.value)}
+            // 1.1.141 M2 — lint once the teacher leaves the field; skipped
+            // when this exact text was already linted (the backend caches too).
+            onBlur={() => {
+              if (b.goalLint?.text !== b.teachingGoal.trim()) {
+                void runGoalLint(b.setGoalLint, b.teachingGoal, lintContext ?? {});
+              }
+            }}
+            placeholder={t("goalPlaceholder")}
+            rows={6}
+            maxLength={2000}
+            className="w-full rounded-md border border-border px-3 py-2 text-sm"
+          />
+        </Field>
+        <p className="text-xs text-muted-foreground">{t("goalHelp")}</p>
+        <TeachingGoalLint builder={b} />
+        <TutorNotesField builder={b} />
+      </BuilderSection>
+    </div>
+  );
+  if (editablePreview) {
+    return (
+      <div className="flex flex-col gap-4">
+        <ActivityCanvas builder={b} activityId={activityId} lesson={<>{templateSlot}{lessonSettings}</>}
+          tutor={<SummaryBlock builder={b} tutorSummary={tutorSummary} tutorChangeHref={tutorChangeHref} />}
+          onProposeConceptMap={proposeConceptMap}
+        />
+        <BuilderHints hints={hints} />
+        {error}
+        {footer}
+      </div>
+    );
+  }
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,46rem)_minmax(0,1fr)]">
       {/* LEFT — configuration. */}
@@ -104,73 +189,7 @@ export function ActivityBuilderBody({
           }}
         />
 
-        <BuilderSection section={SECTION.setup}>
-          {/* 1.1.151 F2b — the students' language sits NEXT TO the title: two
-              activities of a Danish class ran an English tutor because this
-              field sat lower down and nobody saw its value. */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-            <div className="min-w-0 flex-1">
-              <Field label={t("name")} htmlFor="activity-title">
-                <input
-                  id="activity-title"
-                  type="text"
-                  value={b.title}
-                  onChange={(e) => b.setTitle(e.target.value)}
-                  placeholder={t("namePlaceholder")}
-                  maxLength={200}
-                  className="w-full rounded-md border border-border px-3 py-2 text-sm"
-                />
-              </Field>
-            </div>
-            {/* The STUDENTS' language (data on the activity) — not the teacher's own
-                DA | EN setting, which only changes this screen (1.1.108). */}
-            <div className="sm:w-44">
-              <Field label={t("language")} htmlFor="activity-language">
-                <select
-                  id="activity-language"
-                  value={b.language}
-                  onChange={(e) => b.setLanguage(e.target.value as ActivityBuilder["language"])}
-                  className="w-full rounded-md border border-border px-3 py-2 text-sm"
-                >
-                  {/* Endonyms: each language named in itself, never translated. */}
-                  <option value="da" translate="no">
-                    Dansk
-                  </option>
-                  <option value="en" translate="no">
-                    English
-                  </option>
-                </select>
-              </Field>
-            </div>
-          </div>
-          <span className="-mt-2 text-xs text-muted-foreground">{t("languageHelp")}</span>
-
-          {classControl}
-        </BuilderSection>
-
-        <BuilderSection section={SECTION.lesson}>
-          <Field label={t("goal")} htmlFor="activity-goal">
-            <textarea
-              id="activity-goal"
-              value={b.teachingGoal}
-              onChange={(e) => b.setTeachingGoal(e.target.value)}
-              // 1.1.141 M2 — lint once the teacher leaves the field; skipped
-              // when this exact text was already linted (the backend caches too).
-              onBlur={() => {
-                if (b.goalLint?.text !== b.teachingGoal.trim()) {
-                  void runGoalLint(b.setGoalLint, b.teachingGoal, lintContext ?? {});
-                }
-              }}
-              placeholder={t("goalPlaceholder")}
-              rows={6}
-              maxLength={2000}
-              className="w-full rounded-md border border-border px-3 py-2 text-sm"
-            />
-          </Field>
-          <p className="text-xs text-muted-foreground">{t("goalHelp")}</p>
-          <TeachingGoalLint builder={b} />
-          <TutorNotesField builder={b} />
-        </BuilderSection>
+        {lessonSettings}
 
         <BuilderSection section={SECTION.workspace}>
           <WorkspaceSection builder={b} activityId={activityId} onProposeConceptMap={proposeConceptMap} />
@@ -190,7 +209,6 @@ export function ActivityBuilderBody({
           screens (1.1.40 M2) so the result is never hidden. */}
       <div className="lg:sticky lg:top-2 lg:max-h-[calc(100vh-1rem)] lg:overflow-y-auto">
         <ActivityPreview
-          tableBuilder={editablePreview ? b : undefined}
           artefactId={b.artefactId}
           language={b.language}
           materials={b.materials}
@@ -213,7 +231,7 @@ export function ActivityBuilderBody({
 }
 
 /** The "what is set, and change it here" rows at the top of the builder. */
-function SummaryBlock({
+export function SummaryBlock({
   builder: b,
   tutorSummary,
   tutorChangeHref,
@@ -249,6 +267,7 @@ function SummaryBlock({
           action={
             <Link
               href={tutorChangeHref}
+              target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
             >
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

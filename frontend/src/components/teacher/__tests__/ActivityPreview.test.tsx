@@ -59,23 +59,10 @@ describe("ActivityPreview", () => {
     expect(screen.queryByTestId("workspace-elements")).not.toBeInTheDocument();
   });
 
-  it("applies labelled preview tables to the draft only on confirmation", () => {
-    let key = 0;
-    const setTable = vi.fn();
-    render(<ActivityPreview state={EMPTY} tableBuilder={{ table: [], setTable, nextElementKey: () => ++key }} />);
-    const add = screen.getByRole("button", { name: "Add a table here" });
-    fireEvent.click(add);
-    expect(screen.getByRole("button", { name: "Apply to draft" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/column 1 label/i), { target: { value: "Time" } });
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(setTable).not.toHaveBeenCalled();
-    fireEvent.click(add);
-    fireEvent.change(screen.getByLabelText(/column 1 label/i), { target: { value: "Distance" } });
-    fireEvent.click(screen.getByRole("button", { name: "Apply to draft" }));
-    expect(setTable).toHaveBeenCalledWith([expect.objectContaining({
-      columns: [expect.objectContaining({ label: "Distance" })],
-    })]);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  it("places the supplied authoring control inside the empty workbench", () => {
+    render(<ActivityPreview state={EMPTY} controls={<button>Configure workbench</button>} />);
+    expect(screen.getByRole("button", { name: "Configure workbench" })).toBeVisible();
+    expect(screen.queryByText(/add tools under/i)).not.toBeInTheDocument();
   });
 
   it("renders the workspace from converted builder state, sandboxed (sessionId null)", () => {

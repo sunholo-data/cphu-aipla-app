@@ -124,10 +124,10 @@ export function WizardColumns({ big = false, main, preview }: { big?: boolean; m
 }
 
 /** The live student preview, fed from the builder exactly as the editor's is. */
-export function WizardPreview({ builder: b, activityId, editable }: { builder: ActivityBuilder; activityId?: string; editable?: boolean }) {
+export function WizardPreview({ builder: b, activityId, controls }: { builder: ActivityBuilder; activityId?: string; controls?: ReactNode }) {
   return (
     <ActivityPreview
-      tableBuilder={editable ? b : undefined}
+      controls={controls}
       artefactId={b.artefactId}
       language={b.language}
       materials={b.materials}
