@@ -122,6 +122,7 @@
     "guidesHint": "Trin for trin, med billeder og PDF",
     "help": "Spørg AIPLA Hjælp",
     "helpHint": "Stil et spørgsmål om, hvordan du bruger AIPLA",
+    "copilotShortcut": "AI-hjælper",
     "copilotHint": "Hjælp med det, du arbejder på her"
   },
   "FloatingCopilot": {

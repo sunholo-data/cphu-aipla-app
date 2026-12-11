@@ -133,7 +133,11 @@ export function TeacherClientShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-3">
             {/* The one "Hjælp" menu (UI sweep 2026-11-11): guides, the help
                 assistant (flag) and the page's work copilot (1.1.125 M3). */}
-            <AskAiplaButton helpEnabled={helpEnabled} onOpenHelp={() => setHelpOpen(true)} />
+            <AskAiplaButton
+              helpEnabled={helpEnabled}
+              onOpenHelp={() => setHelpOpen(true)}
+              showCopilotShortcut={compact}
+            />
             {isLocalMode() ? (
               <div
                 role="status"
