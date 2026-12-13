@@ -170,11 +170,7 @@ def _voice_transcript_for_group(group_code: str) -> tuple[str, float, int]:
         return "", 0.0, 0
     chosen = dedupe_recording_docs(docs)
     total_seconds = sum(estimate_audio_seconds(d) for d in chosen)
-    texts = [
-        (d.get("transcript") or "").strip()
-        for d in chosen
-        if (d.get("transcript") or "").strip()
-    ]
+    texts = [(d.get("transcript") or "").strip() for d in chosen if (d.get("transcript") or "").strip()]
     text = " ".join(texts)
     return text, round(total_seconds / 60.0, 1), len(chosen)
 

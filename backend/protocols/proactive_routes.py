@@ -490,11 +490,18 @@ async def post_proactive_event_check(
             )
 
     # Gate 7: optional per-session cap on proactive turns (skill ceiling + approach cap).
+    # A SKILL.md ``proactiveMaxPerSession`` of 0 or below means "no cap", not "fire zero
+    # turns" (the footgun test_zero_or_negative_cap_treated_as_no_cap guards). An
+    # approach policy's ``maxPerSession: 0`` is different: it is an explicit "never
+    # interject" and still blocks. #8 folded the two together, so a skill cap of 0
+    # with no approach policy blocked every proactive turn.
     cap = skill.proactive_max_per_session
+    if cap is not None and cap <= 0:
+        cap = None
     if policy is not None:
         policy_cap = policy.max_per_session
-        cap = min(cap, policy_cap) if (cap is not None and cap > 0) else policy_cap
-    if cap is not None and (cap == 0 or (cap > 0 and existing.proactive_turn_count >= cap)):
+        cap = policy_cap if cap is None else min(cap, policy_cap)
+    if cap is not None and existing.proactive_turn_count >= cap:
         return _check_response(
             should_fire=False,
             session_id=session_id,

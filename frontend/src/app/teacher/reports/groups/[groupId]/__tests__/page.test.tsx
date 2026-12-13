@@ -434,6 +434,7 @@ describe("teaching approach improvement", () => {
         drift: [],
         promptVersion: "fidelity-r3",
         runId: "run",
+        spokenIncluded: false,
         constructs: {
           elicit: {
             band: "partial",
@@ -469,7 +470,7 @@ describe("teaching approach improvement", () => {
     expect(screen.queryByText("+ Ask for a prediction.")).toBeNull();
     expect(save).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole("button", { name: "Apply", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(screen.getByDisplayValue("Ask what observation would change their prediction.")).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Save teaching approach" }));
@@ -499,8 +500,8 @@ describe("teaching approach improvement", () => {
       rationale: "The tutor asked a question but skipped the prediction.",
       evidence: [{ turn: 2, text: "Hvilken delopgave", verified: true, role: "tutor" }],
     });
-    await userEvent.click(screen.getByRole("button", { name: "Apply", exact: true }));
-    await userEvent.click(screen.getByRole("button", { name: "Cancel", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("button", { name: "Save teaching approach" })).toBeNull();
     expect(save).not.toHaveBeenCalled();
   });

@@ -59,6 +59,12 @@ describe("ActivityPreview", () => {
     expect(screen.queryByTestId("workspace-elements")).not.toBeInTheDocument();
   });
 
+  it("places the supplied authoring control inside the empty workbench", () => {
+    render(<ActivityPreview state={EMPTY} controls={<button>Configure workbench</button>} />);
+    expect(screen.getByRole("button", { name: "Configure workbench" })).toBeVisible();
+    expect(screen.queryByText(/add tools under/i)).not.toBeInTheDocument();
+  });
+
   it("renders the workspace from converted builder state, sandboxed (sessionId null)", () => {
     wsSpy.mockClear();
     render(<ActivityPreview state={WITH_CHECKLIST} />);

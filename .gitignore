@@ -1,6 +1,11 @@
 # Dependencies
 node_modules/
 frontend/node_modules/
+# No trailing slash: these also match a SYMLINK named node_modules. A World episode
+# worktree links frontend/node_modules to the main checkout's, and PR #9 (12-10)
+# committed that link; in the main checkout it pointed at itself and broke the
+# World exec profile with "EvalSymlinks: too many links" (2026-12-13).
+node_modules
 backend/.venv/
 cli/.venv/
 cli/dist/

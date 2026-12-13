@@ -1,5 +1,6 @@
 "use client";
 
+import { usesActivityCanvas } from "@/components/teacher/ActivityCanvas";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -295,6 +296,7 @@ export default function TeacherActivityConfigPage() {
         className="flex flex-col gap-5 [&_button]:scroll-mb-20 [&_input]:scroll-mb-20 [&_select]:scroll-mb-20 [&_textarea]:scroll-mb-20"
       >
         <ActivityBuilderBody
+          editablePreview={usesActivityCanvas()}
           builder={builder}
           activityId={activityId}
           tutorSummary={

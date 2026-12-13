@@ -23,6 +23,7 @@ import {
 
 interface ActivityPreviewProps {
   state: BuilderElements;
+  controls?: ReactNode;
   /** The attached sim artefact id (1.1.41) — rendered above the elements, the
    *  way a student sees the workspace (sim on top, tools below). */
   artefactId?: string | null;
@@ -61,6 +62,7 @@ const SANDBOX_ORIGIN = (process.env.NEXT_PUBLIC_MCP_SANDBOX_URL ?? "").replace(
 export function ActivityPreview({
   state,
   artefactId,
+  controls,
   materials = [],
   activityId,
   language,
@@ -126,7 +128,8 @@ export function ActivityPreview({
       </div>
       {open && (
         <div className="border-t border-slate-200 bg-slate-50">
-          {!hasContent ? (
+          {controls && <div className="p-3">{controls}</div>}
+          {!hasContent && controls ? null : !hasContent ? (
             <p className="px-4 py-6 text-center text-xs text-slate-500">
               {t("empty", { section: tLayout("workspaceLabel") })}
             </p>

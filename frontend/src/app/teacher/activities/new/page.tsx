@@ -1,5 +1,9 @@
 "use client";
 
+import { ActivityCanvas, usesActivityCanvas } from "@/components/teacher/ActivityCanvas";
+import { SummaryBlock } from "@/components/teacher/ActivityBuilderBody";
+import { ClassTutorSummary, tutorSettingsHref } from "@/components/teacher/InheritedTutor";
+import { TutorNotesField } from "@/components/teacher/TeachingGoalLint";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -113,6 +117,7 @@ function NewActivityWizard() {
   // Pre-select the class the teacher came from (the "New activity" button on
   // the class-detail page passes ?classId=…).
   const searchParams = useSearchParams();
+  const editablePreview = usesActivityCanvas();
   const preferredClassId = searchParams.get("classId");
   // 1.1.139 M3 — "Add to next activity" from the after-lesson review carries
   // the class's "next time" here as the teaching goal: the draft the authoring
@@ -415,6 +420,23 @@ function NewActivityWizard() {
   const previewActivityId = classesState.conceptSkillId;
   const preview = <WizardPreview builder={builder} activityId={previewActivityId} />;
 
+  const goalSettings = (
+    <GoalStep
+      builder={builder}
+      classes={classes}
+      classId={classId}
+      onClassChange={setClassId}
+      goalRef={goalRef}
+      onGoalChange={changeGoal}
+      onNameChange={changeName}
+      nameSuggested={nameSuggested}
+      appliedTemplateId={appliedTemplateId}
+      onPickTemplate={(tpl) => void pickTemplate(tpl)}
+      onStartBlank={() => void startBlank()}
+      conceptMapAuto={conceptMapDefault(prefs)}
+    />
+  );
+
   const secondary =
     step === 1 ? (
       <Button variant="secondary" onClick={() => void cancel()}>
@@ -455,7 +477,7 @@ function NewActivityWizard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <WizardHeader stepper={stepper} />
+      {editablePreview ? <h1 className="text-xl font-semibold">{builder.title.trim() || tw("title")}</h1> : <WizardHeader stepper={stepper} />}
       <form
         className="flex flex-col gap-6"
         onSubmit={(ev) => {
@@ -463,27 +485,24 @@ function NewActivityWizard() {
           // Enter in the name field moves on from step 1. Later steps hold the
           // element editors, where Enter must not leave (or create) — those
           // steps act only on their button.
-          if (step === 1 && goalReady) goTo(2);
+          if (step === 1 && goalReady) goTo(editablePreview ? 3 : 2);
         }}
       >
-        {step === 1 ? (
-          <WizardColumns
-            main={
-              <GoalStep
-                builder={builder}
-                classes={classes}
-                classId={classId}
-                onClassChange={setClassId}
-                goalRef={goalRef}
-                onGoalChange={changeGoal}
-                onNameChange={changeName}
-                nameSuggested={nameSuggested}
-                appliedTemplateId={appliedTemplateId}
-                onPickTemplate={(tpl) => void pickTemplate(tpl)}
-                onStartBlank={() => void startBlank()}
-                conceptMapAuto={conceptMapDefault(prefs)}
+        {editablePreview && step !== 3 ? (
+          <ActivityCanvas builder={builder} activityId={previewActivityId}
+            onProposeConceptMap={proposeConceptMap}
+            lesson={goalSettings}
+            tutor={<div className="flex flex-col gap-4">
+              <SummaryBlock builder={builder}
+                tutorSummary={<ClassTutorSummary classes={selectedClass ? [selectedClass] : null} showClassNames={false} />}
+                tutorChangeHref={tutorSettingsHref(selectedClass ? [selectedClass] : null)}
               />
-            }
+              <TutorNotesField builder={builder} />
+            </div>}
+          />
+        ) : step === 1 ? (
+          <WizardColumns
+            main={goalSettings}
             preview={preview}
           />
         ) : step === 2 ? (
@@ -539,13 +558,21 @@ function NewActivityWizard() {
           />
         )}
 
-        <WizardFooter
-          step={step}
-          secondary={secondary}
-          primary={primary}
-          hint={blocked ? tw("blocked") : null}
-          hintId="wizard-blocked"
-        />
+        {editablePreview ? (
+          <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background p-3">
+            <Button variant="secondary" onClick={() => step === 3 ? goTo(1) : void cancel()}>{step === 3 ? tw("back") : tw("cancel")}</Button>
+            {!goalReady && <span className="text-sm text-muted-foreground">{tw("blocked")}</span>}
+            {step === 3 ? primary : <Button disabled={!goalReady} onClick={() => goTo(3)}>{tw("nextReview")}</Button>}
+          </div>
+        ) : (
+          <WizardFooter
+            step={step}
+            secondary={secondary}
+            primary={primary}
+            hint={blocked ? tw("blocked") : null}
+            hintId="wizard-blocked"
+          />
+        )}
       </form>
 
       {/* COPILOT-1/2: the authoring co-pilot on the CREATE page. Dark-flagged

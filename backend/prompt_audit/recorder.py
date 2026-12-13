@@ -20,9 +20,7 @@ class Fragment:
     text: str
 
 
-_active_recorder: ContextVar[list[Fragment] | None] = ContextVar(
-    "prompt_audit_recorder", default=None
-)
+_active_recorder: ContextVar[list[Fragment] | None] = ContextVar("prompt_audit_recorder", default=None)
 
 
 def record_fragment(source_id: str, text: str | None) -> None:

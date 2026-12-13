@@ -190,9 +190,7 @@ async def upload_recording(
 
     group_id = getattr(user, "group_id", None) or "unknown"
     clean_device = (device_id or "").strip() or None
-    allowed, is_takeover_tail = await asyncio.to_thread(
-        check_upload_allowed, group_id, clean_device
-    )
+    allowed, is_takeover_tail = await asyncio.to_thread(check_upload_allowed, group_id, clean_device)
     if not allowed:
         raise HTTPException(
             status_code=409,

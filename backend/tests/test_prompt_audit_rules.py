@@ -68,10 +68,7 @@ def test_task_kind_fires() -> None:
 
 
 def test_language_follow_vs_fixed_fires() -> None:
-    broken = (
-        CLEAN_PROMPT
-        + " Always match the student's language. Change language only if the student asks."
-    )
+    broken = CLEAN_PROMPT + " Always match the student's language. Change language only if the student asks."
     findings = audit_prompt(broken)
     assert [f.rule_id for f in findings] == ["language-follow-vs-fixed"]
 
@@ -83,19 +80,13 @@ def test_length_bounds_fires() -> None:
 
 
 def test_question_ending_fires() -> None:
-    broken = (
-        CLEAN_PROMPT
-        + " Every response must end with a question. Do not end with a follow-up question."
-    )
+    broken = CLEAN_PROMPT + " Every response must end with a question. Do not end with a follow-up question."
     findings = audit_prompt(broken)
     assert [f.rule_id for f in findings] == ["question-ending"]
 
 
 def test_greet_topic_fires() -> None:
-    broken = (
-        CLEAN_PROMPT
-        + " Ask what concept they want to explore. Do NOT ask what they would like to explore."
-    )
+    broken = CLEAN_PROMPT + " Ask what concept they want to explore. Do NOT ask what they would like to explore."
     findings = audit_prompt(broken, facts=PromptFacts(is_greet_turn=True))
     assert [f.rule_id for f in findings] == ["greet-topic"]
 
