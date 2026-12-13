@@ -249,7 +249,13 @@ def test_group_pulse_defaults_to_zero_when_no_turns():
     code = _setup_class_with_code()
     resp = _student_client(code).get("/api/auth/group/pulse?activityId=act-1")
     assert resp.status_code == 200, resp.text
-    assert resp.json() == {"revision": 0, "turnInFlight": False, "turnStartedAt": None, "activeDevices": 0}
+    assert resp.json() == {
+        "revision": 0,
+        "turnInFlight": False,
+        "turnStartedAt": None,
+        "activeDevices": 0,
+        "recording": "none",
+    }
 
 
 def test_group_pulse_reflects_revision_and_in_flight():
@@ -300,7 +306,7 @@ def test_two_devices_share_one_session_pulse_handoff():
 
     # 0) Quiet session: B's pulse is idle.
     p0 = b.get("/api/auth/group/pulse?activityId=act-1").json()
-    assert p0 == {"revision": 0, "turnInFlight": False, "turnStartedAt": None, "activeDevices": 0}
+    assert p0 == {"revision": 0, "turnInFlight": False, "turnStartedAt": None, "activeDevices": 0, "recording": "none"}
 
     # 1) Student A starts a turn (its stream acquired the shared turn-lock).
     assert acquire_turn_lock(code, "device-A", activity_id="act-1") is True

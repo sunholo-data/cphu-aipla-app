@@ -100,9 +100,7 @@ class SessionNotYoursError(Exception):
     """
 
     def __init__(self, session_id: str, expected_group: str, found_group: str) -> None:
-        super().__init__(
-            f"Session {session_id!r} belongs to group {found_group!r}, not {expected_group!r}"
-        )
+        super().__init__(f"Session {session_id!r} belongs to group {found_group!r}, not {expected_group!r}")
         self.session_id = session_id
         self.expected_group = expected_group
         self.found_group = found_group
@@ -119,16 +117,12 @@ def _assert_session_owned_by_group(session_id: str, group_id: str) -> None:
     try:
         idx = get_session_index(session_id)
     except Exception as exc:
-        logger.warning(
-            "session ownership check could not read %s (allowing): %s", session_id, exc
-        )
+        logger.warning("session ownership check could not read %s (allowing): %s", session_id, exc)
         return
     if idx is None or not idx.group_code:
         return
     if idx.group_code != group_id:
-        raise SessionNotYoursError(
-            session_id, expected_group=group_id, found_group=idx.group_code
-        )
+        raise SessionNotYoursError(session_id, expected_group=group_id, found_group=idx.group_code)
 
 
 def _assert_session_in_scope(session_id: str, scope: str) -> None:

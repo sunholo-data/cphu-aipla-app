@@ -152,9 +152,7 @@ def _runs(segments: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
     legacy_runs: list[list[dict[str, Any]]] = []
     for seg in legacy:
         began = seg["at"] - seg["dur"]
-        candidates = [
-            r for r in legacy_runs if r[-1]["seq"] == seg["seq"] - 1 and r[-1]["at"] < seg["at"]
-        ]
+        candidates = [r for r in legacy_runs if r[-1]["seq"] == seg["seq"] - 1 and r[-1]["at"] < seg["at"]]
         if candidates:
             min(candidates, key=lambda r: abs(began - r[-1]["at"])).append(seg)
         else:

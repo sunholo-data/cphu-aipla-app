@@ -50,9 +50,7 @@ class RuleFinding:
 # Patterns
 # ---------------------------------------------------------------------------
 
-_NOT_NUMBERED_EXERCISE_RE = re.compile(
-    r"NOT working a numbered exercise|no single right answer", re.IGNORECASE
-)
+_NOT_NUMBERED_EXERCISE_RE = re.compile(r"NOT working a numbered exercise|no single right answer", re.IGNORECASE)
 _NOT_OPEN_ENDED_RE = re.compile(r"activity is not open-ended", re.IGNORECASE)
 
 _MATCH_STUDENT_LANG_RE = re.compile(
@@ -76,9 +74,7 @@ _NO_FOLLOWUP_QUESTION_RE = re.compile(
 )
 
 _ASK_WHAT_TO_EXPLORE_RE = re.compile(r"ask what concept[^.\n]*explore", re.IGNORECASE)
-_DO_NOT_ASK_WHAT_TO_EXPLORE_RE = re.compile(
-    r"do NOT ask[^.\n]*what they would like to explore", re.IGNORECASE
-)
+_DO_NOT_ASK_WHAT_TO_EXPLORE_RE = re.compile(r"do NOT ask[^.\n]*what they would like to explore", re.IGNORECASE)
 
 _PLACEHOLDER_RE = re.compile(r"\{[a-z][a-z0-9_]{2,}\}")
 _DANISH_DECIMAL_COMMA_RE = re.compile(r"Danish decimals use a comma", re.IGNORECASE)
@@ -112,8 +108,7 @@ def rule_notes_and_approach_both_missing(_prompt: str, facts: PromptFacts) -> Ru
             kind="fact",
             severity="error",
             message=(
-                f"Approach '{facts.framework_id}' resolved (withholding tutor notes) "
-                "but rendered empty instructions."
+                f"Approach '{facts.framework_id}' resolved (withholding tutor notes) but rendered empty instructions."
             ),
             evidence=(f"framework={facts.framework_id}", "rendered_empty=True"),
         )
@@ -121,11 +116,7 @@ def rule_notes_and_approach_both_missing(_prompt: str, facts: PromptFacts) -> Ru
 
 
 def rule_register_vs_moves(_prompt: str, facts: PromptFacts) -> RuleFinding | None:
-    if (
-        facts.register in ("concise", "warm")
-        and facts.ask_move_ratio is not None
-        and facts.ask_move_ratio >= 0.4
-    ):
+    if facts.register in ("concise", "warm") and facts.ask_move_ratio is not None and facts.ask_move_ratio >= 0.4:
         return RuleFinding(
             rule_id="register-vs-moves",
             kind="fact",

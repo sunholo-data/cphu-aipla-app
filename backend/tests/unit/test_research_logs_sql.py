@@ -230,7 +230,9 @@ def test_readable_turns_excludes_the_synthetic_sentinel(monkeypatch):
 
     monkeypatch.setattr(research_logs, "run_query", fake_run_query)
     research_logs.list_sessions()
-    assert "NOT IN UNNEST(@synthetic)) AS readable_turns" in captured["sql"]
+    # #8 widened the synthetic test to proactive [event_reactive:...] sentinels too.
+    assert f"NOT {research_logs._IS_SYNTHETIC_SQL}) AS readable_turns" in captured["sql"]
+    assert "'[event_reactive:'" in research_logs._IS_SYNTHETIC_SQL
 
 
 def test_the_exclusion_is_null_safe():

@@ -317,4 +317,3 @@ def check_upload_allowed(
             return True, True
 
     return False, False
-

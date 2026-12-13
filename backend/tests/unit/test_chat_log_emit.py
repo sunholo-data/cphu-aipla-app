@@ -66,6 +66,12 @@ CHAT_TURN_KEYS = {
     "model_route",
     # group-talk-to-tutor M1 — the group's recorded talk was in this reply's prompt.
     "group_talk_injected",
+    # 1.1.162 M2 — what triggered this turn (student | greet | sim_event | ...).
+    "trigger",
+    # 1.1.171 M4 — deterministic tutor-reply length metrics (NULL on student rows).
+    "reply_words",
+    "reply_sentences",
+    "reply_questions",
     # A/B arm key — which build produced the row (see _version_fields).
     "revision",
     "app_version",

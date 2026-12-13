@@ -360,9 +360,7 @@ class TeachingFramework(BaseModel):
             and self.interjection.triggers.group_talk is not None
             and self.setting != "group_talk"
         ):
-            raise ValueError(
-                "interjection.triggers.group_talk requires setting='group_talk'"
-            )
+            raise ValueError("interjection.triggers.group_talk requires setting='group_talk'")
         return self
 
     @model_validator(mode="after")

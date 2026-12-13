@@ -85,7 +85,9 @@ _STORAGE_RE = re.compile(r"\b(?:localStorage|sessionStorage)\b")
 _QUIZ_RE = re.compile(r"role\s*=\s*[\"']radiogroup[\"']|type\s*=\s*[\"']radio[\"']|\bquiz\b", re.IGNORECASE)
 _STEPS_RE = re.compile(r"\b(?:mission|step-list|stepList|progress-bar|progressBar)\b|<progress\b", re.IGNORECASE)
 _HINTS_RE = re.compile(r"\b(?:hint-btn|hint-box|hints?\s*:|class\s*=\s*[\"'][^\"']*\bhint\b)", re.IGNORECASE)
-_REFERENCE_RE = re.compile(r"<math\b|\b(?:formula-card|formulaCard|constants-card|data-card|formelsamling)\b", re.IGNORECASE)
+_REFERENCE_RE = re.compile(
+    r"<math\b|\b(?:formula-card|formulaCard|constants-card|data-card|formelsamling)\b", re.IGNORECASE
+)
 _SOLUTIONS_RE = re.compile(r"\b(?:worked[-_]?solution|facit|løsning(?:er)?|solution[-_]?key)\b", re.IGNORECASE)
 _CALCULATOR_RE = re.compile(r"\b(?:calculator|lommeregner|keypad)\b", re.IGNORECASE)
 _TIMER_RE = re.compile(r"\bsetInterval\s*\(", re.IGNORECASE)
@@ -151,14 +153,10 @@ def analyze_sim_html(html: str, *, cap_bytes: int = DEFAULT_CAP_BYTES) -> Compat
 
     # 2. Student text/numeric inputs
     input_locs = (
-        _locations(html, _TEXTAREA_RE)
-        + _locations(html, _TEXT_INPUT_RE)
-        + _locations(html, _CONTENTEDITABLE_RE)
+        _locations(html, _TEXTAREA_RE) + _locations(html, _TEXT_INPUT_RE) + _locations(html, _CONTENTEDITABLE_RE)
     )
     input_count = (
-        len(_TEXTAREA_RE.findall(html))
-        + len(_TEXT_INPUT_RE.findall(html))
-        + len(_CONTENTEDITABLE_RE.findall(html))
+        len(_TEXTAREA_RE.findall(html)) + len(_TEXT_INPUT_RE.findall(html)) + len(_CONTENTEDITABLE_RE.findall(html))
     )
 
     # 3. Emits & label clipping
