@@ -70,6 +70,9 @@ substitutions:
   # (NEXT_PUBLIC_*). EMPTY by default: '1' on the dev trigger only, until the
   # sim-verify service and the publication path exist on test/prod.
   _SIM_WORKSHOP: ''
+  # Compact navigation defaults on in dev. Other projects opt in per build.
+  # Set to '0' to restore the previous navigation on the next dev build.
+  _TEACHER_COMPACT_SHELL: ''
   # COPILOT-1/2 — show the activity-authoring co-pilot in the teacher builder.
   # '1' for dev ("for dev we always want to see what we built"); test/prod
   # override to '' until AR/JB's teaching framework lands. Baked at build time
@@ -202,6 +205,10 @@ steps:
       - '-c'
       - |
         ARGS=$$(cat /workspace/docker_args)
+        TEACHER_COMPACT_SHELL="${_TEACHER_COMPACT_SHELL}"
+        if [ -z "$${TEACHER_COMPACT_SHELL}" ] && [ "${_PROJECT_ID}" = "aipla-dev-2026" ]; then
+          TEACHER_COMPACT_SHELL="1"
+        fi
         OIDC_ENABLED="${_OIDC_ENABLED}"
         if [ -z "$${OIDC_ENABLED}" ] && [ "${_PROJECT_ID}" = "aipla-dev-2026" ]; then
           OIDC_ENABLED="true"
@@ -212,6 +219,7 @@ steps:
           --build-arg NEXT_PUBLIC_CONCEPT_MAP=${_CONCEPT_MAP} \
           --build-arg NEXT_PUBLIC_AIPLA_HELP=${_AIPLA_HELP} \
           --build-arg NEXT_PUBLIC_SIM_WORKSHOP=${_SIM_WORKSHOP} \
+          --build-arg NEXT_PUBLIC_TEACHER_COMPACT_SHELL=$${TEACHER_COMPACT_SHELL} \
           --build-arg NEXT_PUBLIC_OIDC_ENABLED=$${OIDC_ENABLED} \
           --build-arg NEXT_PUBLIC_OIDC_ONLY=${_OIDC_ONLY} \
           -t ${_ARTIFACT_REGISTRY_REPO_URL_CLIENT}/${_SERVICE_NAME}/ui:${_IMAGE_TAG} \

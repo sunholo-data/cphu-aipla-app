@@ -432,7 +432,7 @@ function ClassesPageInner() {
             {visibleClasses.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("noMatch")}</p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-border">
+              <div className="relative overflow-x-auto rounded-lg border border-border">
                 <table className="w-full min-w-[720px] text-sm">
                   <thead>
                     <tr className="border-b border-border bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">

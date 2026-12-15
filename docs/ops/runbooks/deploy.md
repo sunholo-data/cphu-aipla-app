@@ -93,6 +93,12 @@ is the source of truth for what is live.
 
 ## dev — push to the branch
 
+Dev enables the compact teacher navigation by default. Check `/teacher/classes`
+for Classes, Activities, Insights and Setup. The AI Helper shortcut appears
+when the page registers a copilot. The new-activity wizard keeps its own
+navigation. To roll back the layout, rebuild with `_TEACHER_COMPACT_SHELL=0`.
+Next.js reads this setting when the frontend image builds.
+
 ```bash
 git push origin dev          # fires the `aipla-dev-deploy` trigger
 ```
@@ -126,6 +132,20 @@ cd frontend && npm run quality:check      # NOT quality:check:fast — that skip
 ---
 
 ## test — push a version tag
+
+For a **test-only preview** of compact navigation, set `SHA` to the full commit
+ID verified on dev. This runs the test app trigger
+without publishing a release tag or starting the production sandbox trigger.
+The preview replaces the test app until its next deployment. Regular test
+builds and production promotions keep the previous layout by default.
+
+```bash
+gcloud builds triggers run aipla-test-release --configuration=aipla \
+  --project=aipla-test-2026 --region=europe-north1 --sha="${SHA:?Set SHA to the verified dev commit}" \
+  --substitutions="_IMAGE_TAG=compact-${SHA},_TEACHER_COMPACT_SHELL=1"
+```
+
+For a regular release, use the tag workflow below.
 
 ```bash
 git push origin dev                                      # FIRST, and on its own

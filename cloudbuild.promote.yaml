@@ -53,6 +53,8 @@ substitutions:
   # The Sim workshop page — empty on test/prod until sim-verify runs there
   # (in-app-sim-authoring). The build-arg twin of cloudbuild.yaml's.
   _SIM_WORKSHOP: ''
+  # Keep the existing navigation on promotion unless explicitly enabled.
+  _TEACHER_COMPACT_SHELL: ''
   # The private sim-verify service the Sim workshop calls; stamped on every
   # promoted revision (`services update` keeps env vars otherwise). Empty = the
   # workshop's checks stop at level 1.
@@ -191,6 +193,7 @@ steps:
           --build-arg NEXT_PUBLIC_CONCEPT_MAP=${_CONCEPT_MAP} \
           --build-arg NEXT_PUBLIC_AIPLA_HELP=${_AIPLA_HELP} \
           --build-arg NEXT_PUBLIC_SIM_WORKSHOP=${_SIM_WORKSHOP} \
+          --build-arg NEXT_PUBLIC_TEACHER_COMPACT_SHELL=${_TEACHER_COMPACT_SHELL} \
           --build-arg NEXT_PUBLIC_OIDC_ENABLED=${_OIDC_ENABLED} \
           --build-arg NEXT_PUBLIC_OIDC_ONLY=${_OIDC_ONLY} \
           -t ${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_REPO}/${_SERVICE_NAME}/ui:${_VERSION} \
