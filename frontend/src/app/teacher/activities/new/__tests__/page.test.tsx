@@ -45,6 +45,7 @@ vi.mock("@/components/teacher/MaterialsSection", () => ({
 }));
 
 import NewActivityPage from "@/app/teacher/activities/new/page";
+import { CopilotEntryProvider, FloatingCopilot } from "@/components/teacher/copilot";
 import { resetSimCatalogue } from "@/components/teacher/useSimCatalogue";
 import { Toaster } from "@/components/ui/toast";
 import { LocaleProvider } from "@/i18n";
@@ -141,6 +142,31 @@ describe("/teacher/activities/new — the three-step wizard", () => {
   });
 
   // ── Step 1 ────────────────────────────────────────────────────────────────
+
+  it("reserves space below the activity canvas actions only while the Build helper is present", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FIREBASE_PROJECT_ID", "aipla-dev-2026");
+    listClassesMock.mockResolvedValue(ONE_CLASS);
+    try {
+      const { rerender } = render(
+        <CopilotEntryProvider>
+          <NewActivityPage />
+          <FloatingCopilot title="Build helper">Helper</FloatingCopilot>
+        </CopilotEntryProvider>,
+      );
+      const next = await screen.findByRole("button", { name: /next: check and start/i });
+      expect(next).toHaveAccessibleDescription(/write a goal and a name/i);
+      const actions = next.parentElement!;
+      expect(actions.nextElementSibling).toHaveStyle({ height: "calc(4.5rem + 0px)" });
+      rerender(
+        <CopilotEntryProvider>
+          <NewActivityPage />
+        </CopilotEntryProvider>,
+      );
+      expect(actions.nextElementSibling).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 
   it("opens on the goal, for the class it came from, with the stepper on step 1", async () => {
     listClassesMock.mockResolvedValue(ONE_CLASS);

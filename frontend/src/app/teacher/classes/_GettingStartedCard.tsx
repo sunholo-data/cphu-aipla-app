@@ -121,7 +121,7 @@ export function GettingStartedCard({ onCreateClass }: { onCreateClass: () => voi
           {t("title")}
           <span className="font-normal text-muted-foreground">· {t("progress", { done, total: steps.length })}</span>
         </h2>
-        <p className="min-w-0 flex-1 text-muted-foreground" data-testid="getting-started-next">
+        <p className="basis-full text-muted-foreground sm:flex-1" data-testid="getting-started-next">
           {s === "live" ? t("live") : next ? t("nextStep", { step: t(`step_${next.key}`) }) : null}
         </p>
         <button

@@ -28,7 +28,7 @@ import {
   type WizardStep,
 } from "@/components/teacher/activity-wizard/WizardFrame";
 import { WorkspaceSection } from "@/components/teacher/WorkspaceElements";
-import { useCopilotEntry } from "@/components/teacher/copilot";
+import { CopilotLauncherClearance, useCopilotEntry } from "@/components/teacher/copilot";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { LoadError } from "@/components/ui/load-error";
@@ -559,10 +559,19 @@ function NewActivityWizard() {
         )}
 
         {editablePreview ? (
-          <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background p-3">
-            <Button variant="secondary" onClick={() => step === 3 ? goTo(1) : void cancel()}>{step === 3 ? tw("back") : tw("cancel")}</Button>
-            {!goalReady && <span className="text-sm text-muted-foreground">{tw("blocked")}</span>}
-            {step === 3 ? primary : <Button disabled={!goalReady} onClick={() => goTo(3)}>{tw("nextReview")}</Button>}
+          <div className="sticky bottom-0 z-10 border-t border-border bg-background">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3">
+              <Button variant="secondary" onClick={() => step === 3 ? goTo(1) : void cancel()}>{step === 3 ? tw("back") : tw("cancel")}</Button>
+              {!goalReady && <span id="wizard-blocked" className="text-sm text-muted-foreground">{tw("blocked")}</span>}
+              {step === 3 ? primary : (
+                <Button disabled={!goalReady} aria-describedby={blocked ? "wizard-blocked" : undefined} onClick={() => goTo(3)}>
+                  {tw("nextReview")}
+                </Button>
+              )}
+            </div>
+            {/* The actions can wrap or scroll above the viewport edge. Keep the
+                fixed helper below them even when the footer is no longer stuck. */}
+            <CopilotLauncherClearance />
           </div>
         ) : (
           <WizardFooter
