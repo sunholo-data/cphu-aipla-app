@@ -236,6 +236,28 @@ describe("the work co-pilot's launcher (2026-11-12)", () => {
     expect(store.size).toBe(0);
   });
 
+  it("keeps the action still through a tap, even if the tip expires mid-press", () => {
+    const next = vi.fn(() => Boolean(screen.queryByTestId("copilot-nudge")));
+    render(
+      <CopilotEntryProvider>
+        <Copilot />
+        <button onClick={next}>Next</button>
+      </CopilotEntryProvider>,
+    );
+    wait(NUDGE_DELAY_MS);
+    const button = screen.getByRole("button", { name: "Next" });
+    fireEvent.pointerDown(button);
+    expect(screen.getByTestId("copilot-nudge")).toBeInTheDocument();
+    wait(NUDGE_VISIBLE_MS);
+    expect(screen.getByTestId("copilot-nudge")).toBeInTheDocument();
+    fireEvent.pointerUp(button);
+    expect(screen.getByTestId("copilot-nudge")).toBeInTheDocument();
+    fireEvent.click(button);
+    expect(next).toHaveBeenCalledOnce();
+    expect(next).toHaveReturnedWith(true);
+    expect(screen.queryByTestId("copilot-nudge")).not.toBeInTheDocument();
+  });
+
   it("clears the measured tip above the launcher until it disappears", () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       return { height: this.dataset.testid === "copilot-nudge" ? 66 : 0 } as DOMRect;

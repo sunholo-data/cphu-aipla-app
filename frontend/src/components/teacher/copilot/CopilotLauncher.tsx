@@ -66,7 +66,7 @@ type Phase = "waiting" | "shown" | "done";
 /**
  * At most one nudge per mount, and per `kind` once ever (in this browser). It
  * appears after `NUDGE_DELAY_MS`, folds away after `NUDGE_VISIBLE_MS` or at the
- * first pointer press or key press anywhere, and is cancelled if the panel is
+ * first completed click or key press anywhere, and is cancelled if the panel is
  * opened first.
  */
 function useNudge(kind: string | undefined, enabled: boolean, panelOpen: boolean) {
@@ -75,40 +75,58 @@ function useNudge(kind: string | undefined, enabled: boolean, panelOpen: boolean
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
-    if (!enabled || !kind || phase !== "waiting") return;
+    if (!enabled || !kind || phase === "done") return;
     if (panelOpen) {
       markNudgeSeen(kind);
       setPhase("done");
       return;
     }
-    const timer = window.setTimeout(() => {
-      if (claimNudge(kind)) {
+    // The tip changes the space below the wizard actions. Never move a target
+    // between pointerdown and click, even when the show/hide timer expires.
+    let pressed = false;
+    let expired = false;
+    const done = () => setPhase("done");
+    const expire = () => {
+      if (pressed) {
+        expired = true;
+        return;
+      }
+      if (phase === "waiting" && claimNudge(kind)) {
         setReduceMotion(prefersReducedMotion());
         setAnnounced(true);
         setPhase("shown");
       } else {
-        setPhase("done");
+        done();
       }
-    }, NUDGE_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [enabled, kind, phase, panelOpen]);
-
-  useEffect(() => {
-    if (phase !== "shown") return;
-    const done = () => setPhase("done");
-    const timer = window.setTimeout(done, NUDGE_VISIBLE_MS);
-    document.addEventListener("pointerdown", done, true);
-    document.addEventListener("keydown", done, true);
+    };
+    let timer = window.setTimeout(expire, phase === "waiting" ? NUDGE_DELAY_MS : NUDGE_VISIBLE_MS);
+    const press = () => { pressed = true; };
+    const release = () => {
+      pressed = false;
+      if (expired) {
+        // A touch browser can synthesize click after pointerup. If a gesture
+        // produces no click (scroll, cancel), still finish the expired timer.
+        expired = false;
+        timer = window.setTimeout(expire, 350);
+      }
+    };
+    document.addEventListener("pointerdown", press, true);
+    document.addEventListener("pointerup", release, true);
+    document.addEventListener("pointercancel", release, true);
+    if (phase === "shown") {
+      // Bubble after the control's own click handler.
+      document.addEventListener("click", done);
+      document.addEventListener("keydown", done, true);
+    }
     return () => {
       window.clearTimeout(timer);
-      document.removeEventListener("pointerdown", done, true);
+      document.removeEventListener("pointerdown", press, true);
+      document.removeEventListener("pointerup", release, true);
+      document.removeEventListener("pointercancel", release, true);
+      document.removeEventListener("click", done);
       document.removeEventListener("keydown", done, true);
     };
-  }, [phase]);
-
-  useEffect(() => {
-    if (panelOpen && phase === "shown") setPhase("done");
-  }, [panelOpen, phase]);
+  }, [enabled, kind, phase, panelOpen]);
 
   return {
     visible: phase === "shown" && !panelOpen,
