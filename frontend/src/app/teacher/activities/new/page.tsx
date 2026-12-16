@@ -24,6 +24,7 @@ import {
   WizardStepper,
   type WizardStep,
 } from "@/components/teacher/activity-wizard/WizardFrame";
+import { WorkbenchMode } from "@/components/teacher/WorkbenchMode";
 import { WorkspaceSection } from "@/components/teacher/WorkspaceElements";
 import { useCopilotEntry } from "@/components/teacher/copilot";
 import { Button } from "@/components/ui/button";
@@ -443,6 +444,15 @@ function NewActivityWizard() {
   }
 
   const previewActivityId = classesState.conceptSkillId;
+  const toolsHeading = (
+    <h1
+      ref={headingRef}
+      tabIndex={-1}
+      className="text-xl font-semibold text-foreground outline-none sm:text-2xl"
+    >
+      {tw("toolsHeading")}
+    </h1>
+  );
   const preview = <WizardPreview builder={builder} activityId={previewActivityId} />;
 
   const secondary =
@@ -517,29 +527,25 @@ function NewActivityWizard() {
             preview={preview}
           />
         ) : step === 2 ? (
-          <WizardColumns
-            main={
-              <>
-                <div className="flex flex-col gap-1">
-                  <h1
-                    ref={headingRef}
-                    tabIndex={-1}
-                    className="text-xl font-semibold text-foreground outline-none sm:text-2xl"
-                  >
-                    {tw("toolsHeading")}
-                  </h1>
-                  <p className="text-sm text-muted-foreground">{tw("toolsHelp")}</p>
-                </div>
-                <WorkspaceSection
-                  builder={builder}
-                  activityId={previewActivityId}
-                  onProposeConceptMap={proposeConceptMap}
-                  variant="tiles"
-                />
-              </>
-            }
-            preview={preview}
-          />
+          <WorkbenchMode builder={builder} activityId={previewActivityId} heading={toolsHeading}>
+            <WizardColumns
+              main={
+                <>
+                  <div className="flex flex-col gap-1">
+                    {toolsHeading}
+                    <p className="text-sm text-muted-foreground">{tw("toolsHelp")}</p>
+                  </div>
+                  <WorkspaceSection
+                    builder={builder}
+                    activityId={previewActivityId}
+                    onProposeConceptMap={proposeConceptMap}
+                    variant="tiles"
+                  />
+                </>
+              }
+              preview={preview}
+            />
+          </WorkbenchMode>
         ) : (
           <WizardColumns
             big

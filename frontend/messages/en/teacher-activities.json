@@ -285,6 +285,17 @@
     "notesHelp": "Used only when the class's tutor has no set approach.",
     "moveBack": "Move back to the goal"
   },
+  "WorkbenchMode": {
+    "simple": "Open workbench",
+    "full": "Full editor",
+    "add": "Add a table to the workbench",
+    "edit": "Edit table",
+    "scope": "Only this activity’s draft changes. Applying a table does not save or assign the activity.",
+    "hint": "Name each column so it appears in the student view.",
+    "apply": "Apply to draft",
+    "cancel": "Cancel",
+    "multiple": "Use the full editor to change multiple tables."
+  },
   "ActivityPreview": {
     "title": "What students see",
     "expand": "Open full-size view",

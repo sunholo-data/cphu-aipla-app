@@ -10,6 +10,7 @@ import { BuilderHints } from "@/components/teacher/BuilderHints";
 import { BuilderSection, BuilderSectionNav, SECTION } from "@/components/teacher/BuilderLayout";
 import { MaterialsSection } from "@/components/teacher/MaterialsSection";
 import { StudentViewPicker } from "@/components/teacher/StudentViewPicker";
+import { WorkbenchMode } from "@/components/teacher/WorkbenchMode";
 import { WorkspaceSection } from "@/components/teacher/WorkspaceElements";
 import { useCopilotEntry } from "@/components/teacher/copilot";
 import type { ActivityBuilder } from "@/hooks/useActivityBuilder";
@@ -83,7 +84,7 @@ export function ActivityBuilderBody({
         entry.ask(t("proposeConceptMap"));
       }
     : undefined;
-  return (
+  const editor = (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,46rem)_minmax(0,1fr)]">
       {/* LEFT — configuration. */}
       <div className="flex min-w-0 flex-col gap-4">
@@ -206,6 +207,11 @@ export function ActivityBuilderBody({
         />
       </div>
     </div>
+  );
+  return (
+    <WorkbenchMode builder={b} activityId={activityId} footer={<>{error}{footer}</>}>
+      {editor}
+    </WorkbenchMode>
   );
 }
 

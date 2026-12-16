@@ -285,6 +285,17 @@
     "notesHelp": "Bruges kun, hvis klassens tutor ikke har en fast tilgang.",
     "moveBack": "Flyt tilbage til målet"
   },
+  "WorkbenchMode": {
+    "simple": "Åbn arbejdsbordet",
+    "full": "Fuld editor",
+    "add": "Tilføj en tabel til arbejdsbordet",
+    "edit": "Rediger tabel",
+    "scope": "Kun kladden til denne aktivitet ændres. Aktiviteten gemmes eller tildeles ikke, når du anvender tabellen.",
+    "hint": "Giv hver kolonne et navn, så den vises i elevvisningen.",
+    "apply": "Anvend på kladden",
+    "cancel": "Annuller",
+    "multiple": "Brug den fulde editor til at ændre flere tabeller."
+  },
   "ActivityPreview": {
     "title": "Det eleverne ser",
     "expand": "Åbn i fuld størrelse",

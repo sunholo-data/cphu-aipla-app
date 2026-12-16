@@ -35,6 +35,7 @@ export interface TableEditorValue {
 }
 
 interface TableEditorProps {
+  single?: boolean;
   value: TableEditorValue[];
   onChange: (value: TableEditorValue[]) => void;
   /** Key minter owned by the builder, shared across element kinds (the same
@@ -82,7 +83,7 @@ export function newTable(nextKey: () => number): TableEditorValue {
  * Ids are NOT assigned here — `tableDefs` mints them from `key` for new elements
  * and preserves `id` for loaded ones, so nothing an author does renames anything.
  */
-export function TableEditor({ value, onChange, nextKey }: TableEditorProps) {
+export function TableEditor({ value, onChange, nextKey, single = false }: TableEditorProps) {
   const t = useT("TableEditor");
   const tables = value ?? [];
   const atCap = tables.length >= MAX_TABLES;
@@ -94,28 +95,30 @@ export function TableEditor({ value, onChange, nextKey }: TableEditorProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
-          <TableIcon className="h-4 w-4 text-slate-500" />
-          {t("title")}{" "}
-          {tables.length > 0 && (
-            <span className="text-xs text-slate-500">
-              ({tables.length}/{MAX_TABLES})
-            </span>
-          )}
-        </span>
-        <button
-          type="button"
-          onClick={addTable}
-          disabled={atCap}
-          // The cap is stated, not just enforced: a disabled button with no
-          // reason reads as a bug rather than a limit.
-          title={atCap ? t("maxTables", { max: MAX_TABLES }) : undefined}
-          className="flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t("add")}
-        </button>
-      </div>
+      {!single && (
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
+            <TableIcon className="h-4 w-4 text-slate-500" />
+            {t("title")}{" "}
+            {tables.length > 0 && (
+              <span className="text-xs text-slate-500">
+                ({tables.length}/{MAX_TABLES})
+              </span>
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={addTable}
+            disabled={atCap}
+            // The cap is stated, not just enforced: a disabled button with no
+            // reason reads as a bug rather than a limit.
+            title={atCap ? t("maxTables", { max: MAX_TABLES }) : undefined}
+            className="flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+          >
+            <Plus className="h-3.5 w-3.5" /> {t("add")}
+          </button>
+        </div>
+      )}
 
       {tables.length === 0 ? (
         <p className="text-xs text-slate-500">
@@ -146,14 +149,16 @@ export function TableEditor({ value, onChange, nextKey }: TableEditorProps) {
                     <span className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
                       <TableIcon className="h-4 w-4 text-slate-500" /> {label}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => removeTable(table.key)}
-                      aria-label={t("removeAria", { label })}
-                      className="rounded px-2 py-1 text-xs font-medium text-slate-400 hover:bg-red-50 hover:text-red-600"
-                    >
-                      {t("remove")}
-                    </button>
+                    {!single && (
+                      <button
+                        type="button"
+                        onClick={() => removeTable(table.key)}
+                        aria-label={t("removeAria", { label })}
+                        className="rounded px-2 py-1 text-xs font-medium text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      >
+                        {t("remove")}
+                      </button>
+                    )}
                   </div>
 
                   <label className="flex flex-col gap-1">
@@ -194,7 +199,7 @@ export function TableEditor({ value, onChange, nextKey }: TableEditorProps) {
                     ) : (
                       <ul className="flex flex-col gap-2">
                         {table.columns.map((col, idx) => (
-                          <li key={col.key} className="flex items-center gap-2">
+                          <li key={col.key} className="flex flex-wrap items-center gap-2">
                             <input
                               type="text"
                               aria-label={t("columnLabelAria", { label, n: idx + 1 })}
@@ -202,7 +207,7 @@ export function TableEditor({ value, onChange, nextKey }: TableEditorProps) {
                               onChange={(e) => setColumn(col.key, { label: e.target.value })}
                               placeholder={t("columnLabelPlaceholder")}
                               maxLength={80}
-                              className="flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                              className="min-w-[8rem] flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm"
                             />
                             <input
                               type="text"
