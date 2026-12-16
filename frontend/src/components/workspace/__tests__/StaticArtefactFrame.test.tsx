@@ -89,6 +89,7 @@ describe("StaticArtefactFrame", () => {
     const sandbox = iframe.getAttribute("sandbox") ?? "";
     expect(sandbox).toContain("allow-scripts");
     expect(sandbox).toContain("allow-same-origin");
+    expect(iframe.getAttribute("allow")).toContain("clipboard-write");
   });
 
   it("strips trailing slash on sandboxOrigin", () => {
@@ -221,10 +222,17 @@ describe("StaticArtefactFrame", () => {
       );
       expect(resourceReady).toBeDefined();
       const params = (
-        resourceReady?.msg as { params?: { html?: string; sandbox?: string } }
+        resourceReady?.msg as {
+          params?: {
+            html?: string;
+            sandbox?: string;
+            permissions?: { clipboardWrite?: unknown };
+          };
+        }
       )?.params;
       expect(params?.html).toContain("<!doctype html>");
       expect(params?.sandbox).toContain("allow-scripts");
+      expect(params?.permissions?.clipboardWrite).toBeDefined();
     });
   });
 

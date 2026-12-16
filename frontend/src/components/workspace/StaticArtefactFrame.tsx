@@ -219,7 +219,13 @@ export const StaticArtefactFrame = forwardRef<
             sendToProxy({
               jsonrpc: "2.0",
               method: RESOURCE_READY,
-              params: { html, sandbox: innerSandbox },
+              params: {
+                html,
+                sandbox: innerSandbox,
+                // Delegate write-only clipboard access to the inner frame as well
+                // (matches MCP Apps McpUiResourcePermissions.clipboardWrite).
+                permissions: { clipboardWrite: {} },
+              },
             });
           } catch (err) {
             if (process.env.NODE_ENV !== "production") {
@@ -318,6 +324,10 @@ export const StaticArtefactFrame = forwardRef<
       // sandbox service origin), which the double-iframe achieves
       // implicitly.
       sandbox="allow-scripts allow-same-origin"
+      // Delegate clipboard-write (write-only, user-gesture gated) across the
+      // cross-origin sandbox boundary so sims can copy tables in Chromium
+      // browsers without hitting Permissions Policy NotAllowedError.
+      allow="clipboard-write"
       referrerPolicy="strict-origin"
       loading="eager"
       className={className}
