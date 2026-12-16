@@ -61,6 +61,7 @@ import { useSlugResolution } from "@/hooks/useSlugResolution";
 import { SkillSessionPanel } from "@/components/chat/SkillSessionPanel";
 import DocumentHistoryPanel from "@/components/chat/DocumentHistoryPanel";
 import { SkillsBar } from "@/components/navigation/SkillsBar";
+import { UiFeedback } from "@/components/UiFeedback";
 import {
   ProactiveSimProvider,
   useSetProactiveSimWiring,
@@ -1356,6 +1357,7 @@ function ChatShell({
             {isAnonymousGroupAuthMode() && activeTitle.trim() ? (
               <ActivitySheetButton activityId={activityId} />
             ) : null}
+            {isAnonymousGroupAuthMode() ? <UiFeedback screen="chat" /> : null}
             <LanguageSwitch value={locale} />
             <AutoReadToggle />
           </>

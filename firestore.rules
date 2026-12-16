@@ -327,6 +327,13 @@ service cloud.firestore {
     }
 
     // ==========================================
+    // UI reports are collected through the API. Only researchers may read
+    // them via the API. Direct Firestore access is never needed.
+    match /ui_feedback/{reportId} {
+      allow read, write: if false;
+    }
+
+    // ==========================================
     // OIDC BFF state (ID-5 / ID-6 auth-server)
     // ==========================================
     // All OIDC session, identity-link, replay-guard, and invite-acceptance docs

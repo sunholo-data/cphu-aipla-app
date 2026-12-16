@@ -27,6 +27,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 
 import { skillHref } from "@/components/navigation/skillHref";
 import { LanguageSwitch } from "@/components/site/LanguageSwitch";
+import { UiFeedback } from "@/components/UiFeedback";
 import { LocaleProvider, localeForActivities, rememberActivityLanguages, useT, type LocaleMode } from "@/i18n";
 import { useUserLocale } from "@/i18n/userLocale";
 import { useAnonymousGroupAuth } from "@/contexts/AnonymousGroupAuthProvider";
@@ -118,6 +119,7 @@ function AnonGroupLessonsPage() {
     <LocaleProvider locale={locale} syncHtmlLang>
       <AnonGroupLessonsView
         ready={ready}
+        joined={groupAuth.status === "joined"}
         groupCode={groupAuth.groupCode}
         className={liveClassName}
         activities={activities}
@@ -131,6 +133,7 @@ function AnonGroupLessonsPage() {
 
 function AnonGroupLessonsView({
   ready,
+  joined,
   groupCode,
   className: liveClassName,
   activities,
@@ -139,6 +142,7 @@ function AnonGroupLessonsView({
   onRetry,
 }: {
   ready: boolean;
+  joined: boolean;
   groupCode: string | null;
   className: string | null;
   activities: StudentActivity[] | null;
@@ -151,25 +155,18 @@ function AnonGroupLessonsView({
     <>
       {ready ? (
         <div className="border-b border-border bg-muted/40 px-4 py-2 text-sm">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-2">
-            {groupCode ? (
-              <span className="text-muted-foreground">
-                {t("groupLabel")}:{" "}
-                <code className="font-mono font-medium text-foreground">
-                  {groupCode}
-                </code>
-              </span>
-            ) : (
-              <span className="text-muted-foreground">{t("joined")}</span>
-            )}
-            <div className="flex items-center gap-3">
-              <LanguageSwitch />
-              <Link
-                href="/guides"
-                className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                {t("howItWorks")}
-              </Link>
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:gap-3">
+              {groupCode ? (
+                <span className="text-muted-foreground">
+                  {t("groupLabel")}:{" "}
+                  <code className="font-mono font-medium text-foreground">
+                    {groupCode}
+                  </code>
+                </span>
+              ) : (
+                <span className="text-muted-foreground">{t("joined")}</span>
+              )}
               <button
                 type="button"
                 onClick={handleLeave}
@@ -177,6 +174,16 @@ function AnonGroupLessonsView({
               >
                 {t("changeCode")}
               </button>
+            </div>
+            <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:gap-3">
+              {joined && <UiFeedback screen="lessons" />}
+              <LanguageSwitch />
+              <Link
+                href="/guides"
+                className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                {t("howItWorks")}
+              </Link>
             </div>
           </div>
         </div>

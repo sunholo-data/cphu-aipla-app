@@ -7,6 +7,7 @@ import { SkillTab } from "./SkillTab";
 import { BRANDING } from "@/lib/branding";
 import { isAnonymousGroupAuthMode } from "@/lib/anonymousGroupAuth";
 import { GroupCodeBadge } from "@/components/chat/GroupCodeBadge";
+import { cn } from "@/lib/utils";
 
 interface SkillsBarProps {
   skills: Skill[];
@@ -33,7 +34,10 @@ export function SkillsBar({ skills, activeSkillId, isLoading, onCreateClick, act
 
   return (
     <header
-      className="flex h-12 items-center gap-2 border-b bg-background px-3"
+      className={cn(
+        "flex min-h-12 shrink-0 items-center gap-2 border-b bg-background px-3",
+        isAnonGroup && "flex-wrap gap-y-0 py-1 md:flex-nowrap md:py-0",
+      )}
       aria-label="Skills navigation"
     >
       <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Home">
@@ -68,7 +72,14 @@ export function SkillsBar({ skills, activeSkillId, isLoading, onCreateClick, act
 
       <GroupCodeBadge code={groupCode ?? null} />
 
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className={cn(
+          "flex items-center gap-2",
+          isAnonGroup && "w-full flex-wrap justify-between gap-1 md:w-auto md:justify-end md:gap-2",
+        )}>
+          {actions}
+        </div>
+      ) : null}
 
       {!isAnonGroup && (
         <button

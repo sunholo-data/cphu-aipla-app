@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, BookOpenCheck, Coins, MessagesSquare } from "lucide-react";
+import { BarChart3, BookOpenCheck, Coins, MessageSquarePlus, MessagesSquare } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useIsResearcher } from "@/hooks/useIsResearcher";
+import { useEnvironment } from "@/hooks/useEnvironment";
+import { feedbackEnabled } from "@/lib/uiFeedback";
 import { useT } from "@/i18n";
 
 /**
@@ -15,7 +17,7 @@ import { useT } from "@/i18n";
  * cross-class on the manage-class hub co-pilot (/teacher/classes). Per-group
  * Reports stay a leaf reached from a group row.
  *
- * Every teacher: Lessons | All classes. A researcher adds Conversations | Cost.
+ * A researcher adds Conversations, Cost and (in previews) Feedback.
  *
  * UI sweep 2026-11-11: "All classes" (was "Overview", at `/teacher/insights`)
  * moved to `/teacher/insights/classes` and gained the spend column and the four
@@ -39,19 +41,22 @@ const RESEARCHER_TABS = [
   { href: "/teacher/insights/cost", key: "cost", icon: Coins },
 ] as const;
 
+const FEEDBACK_TAB = { href: "/teacher/insights/feedback", key: "feedback", icon: MessageSquarePlus } as const;
+
 export function InsightsTabs() {
   const t = useT("InsightsTabs");
   const pathname = usePathname() ?? "";
   const isResearcher = useIsResearcher();
-  const tabs: ReadonlyArray<(typeof TABS)[number] | (typeof RESEARCHER_TABS)[number]> = isResearcher
-    ? [...TABS, ...RESEARCHER_TABS]
+  const preview = feedbackEnabled(useEnvironment());
+  const tabs = isResearcher
+    ? [...TABS, ...RESEARCHER_TABS, ...(preview ? [FEEDBACK_TAB] : [])]
     : TABS;
 
   // A single destination needs no tab bar — nothing to switch between.
   if (tabs.length <= 1) return null;
 
   return (
-    <nav aria-label={t("navLabel")} className="flex items-center gap-1 border-b border-border">
+    <nav aria-label={t("navLabel")} className="flex flex-wrap items-center gap-1 border-b border-border">
       {tabs.map((tab) => {
         const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
         const Icon = tab.icon;

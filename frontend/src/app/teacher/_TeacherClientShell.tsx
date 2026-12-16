@@ -8,6 +8,8 @@ import { PageLoading } from "@/components/ui/skeleton";
 import { AskAiplaButton, CopilotEntryProvider, CopilotLauncherClearance } from "@/components/teacher/copilot";
 import { AccountMenu } from "@/components/teacher/ui/AccountMenu";
 import { TeacherNav } from "@/components/teacher/ui/TeacherNav";
+import { UiFeedback } from "@/components/UiFeedback";
+import { teacherFeedbackScreen } from "@/lib/uiFeedback";
 import { VisitorAccessBanner } from "@/components/teacher/VisitorAccessBanner";
 import { PrivacyNoticeGate } from "@/components/teacher/PrivacyNoticeGate";
 import { BRANDING } from "@/lib/branding";
@@ -127,10 +129,11 @@ export function TeacherClientShell({ children }: { children: ReactNode }) {
               alt={BRANDING.appName}
               className="h-7 w-7"
             />
-            <span>{t("brand", { app: BRANDING.appName })}</span>
+            <span className="hidden min-[440px]:inline">{t("brand", { app: BRANDING.appName })}</span>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 sm:gap-3">
+            <UiFeedback key={pathname} screen={teacherFeedbackScreen(pathname)} />
             {/* The one "Hjælp" menu (UI sweep 2026-11-11): guides, the help
                 assistant (flag) and the page's work copilot (1.1.125 M3). */}
             <AskAiplaButton

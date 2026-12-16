@@ -126,6 +126,8 @@ CRITICAL_ROUTES: dict[str, set[str]] = {
     # Insights (teacher analytics)
     "/api/insights/summary": {"GET"},
     "/api/insights/classes/{class_id}/kpis": {"GET"},
+    "/api/ui-feedback": {"POST"},
+    "/api/research/ui-feedback": {"GET"},
 }
 
 # The authenticated subset of CRITICAL_ROUTES: each (path, method) here MUST
@@ -149,6 +151,8 @@ AUTH_GUARDED: list[tuple[str, str]] = [
     ("/api/skill/{skill_id}/stream", "POST"),
     ("/api/voice/tts/synthesize", "POST"),
     ("/api/insights/summary", "GET"),
+    ("/api/ui-feedback", "POST"),
+    ("/api/research/ui-feedback", "GET"),
 ]
 
 # Endpoints that must stay ANONYMOUS (no get_current_user). A student presents a
