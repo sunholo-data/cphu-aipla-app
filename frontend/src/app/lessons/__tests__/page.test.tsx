@@ -199,13 +199,15 @@ describe("/lessons — student lesson picker", () => {
     });
   });
 
-  it("redirects to /group when anon-mode and not joined yet", async () => {
+  it.each([true, false])("waits for group storage before routing on reload (session restored: %s)", async (restored) => {
     const anonAuth = await import("@/lib/anonymousGroupAuth");
     vi.mocked(anonAuth.isAnonymousGroupAuthMode).mockReturnValue(true);
 
     const groupAuthProvider = await import("@/contexts/AnonymousGroupAuthProvider");
+    let hydrated = false;
     (groupAuthProvider as { useAnonymousGroupAuth: () => unknown }).useAnonymousGroupAuth = () => ({
-      status: "idle",
+      hydrated,
+      status: hydrated && restored ? "joined" : "idle",
       user: null,
       token: null,
       expiresAt: null,
@@ -219,10 +221,19 @@ describe("/lessons — student lesson picker", () => {
       clearStoredToken: vi.fn(),
     });
 
-    render(<LessonsPage />);
-    await waitFor(() => {
+    vi.mocked(fetchWithAuth).mockResolvedValue(jsonResponse({ activities: [] }));
+    const { rerender } = render(<LessonsPage />);
+    expect(routerReplace).not.toHaveBeenCalled();
+    expect(fetchWithAuth).not.toHaveBeenCalled();
+    hydrated = true;
+    rerender(<LessonsPage />);
+    if (restored) {
+      await waitFor(() => expect(fetchWithAuth).toHaveBeenCalledWith("/api/proxy/api/auth/group/my-activities"));
+      expect(routerReplace).not.toHaveBeenCalled();
+    } else {
       expect(routerReplace).toHaveBeenCalledWith("/group");
-    });
+      expect(fetchWithAuth).not.toHaveBeenCalled();
+    }
   });
 });
 

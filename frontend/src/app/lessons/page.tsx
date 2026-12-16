@@ -74,12 +74,14 @@ function AnonGroupLessonsPage() {
   const [loadError, setLoadError] = useState(false);
   const [liveClassName, setLiveClassName] = useState<string | null>(groupAuth.className);
 
-  // Anon-group gate: if not yet joined, bounce back to /group.
+  // On reload, "idle" also means the provider hasn't read sessionStorage
+  // yet. A premature round trip through /group can close an open feedback
+  // dialog or discard the first tap on an activity.
   useEffect(() => {
-    if (groupAuth.status === "idle") {
+    if (groupAuth.hydrated && groupAuth.status === "idle") {
       router.replace("/group");
     }
-  }, [groupAuth.status, router]);
+  }, [groupAuth.hydrated, groupAuth.status, router]);
 
   // Refresh the activity list from the server on each page visit (so a teacher's
   // add/remove takes effect without a re-join).
