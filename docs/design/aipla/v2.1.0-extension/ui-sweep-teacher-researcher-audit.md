@@ -1,6 +1,6 @@
 # Teacher and researcher UI: simplification audit
 
-Status: audit, 2026-11-09, read-only. Nothing under `frontend/`, `backend/` or `scripts/` was changed.
+Status: **IMPLEMENTED & RELEASED to `test` + `prod` in `v0.1.107` (UI sweep 1: Workstreams A–D) and `v0.1.108` (UI sweep 2)** (updated 2026-12-10; originally a read-only audit on 2026-11-09). Further daily-surface simplification and alternate UI experiments are tracked in [notes-2026-12-10-roadmap.md](../../../notes-2026-12-10-roadmap.md#phase-3--ui-simplification--alternate-ui-experiments-23-weeks).
 Baseline: `dev` at `8fd71b5d`. Static reading only; the app was not run.
 Paths are relative to `frontend/src/` unless they start with `frontend/` or `messages/` (= `frontend/messages/`).
 

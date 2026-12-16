@@ -1,6 +1,6 @@
 # The activity says what to learn, the tutor says how to teach — precedence, detection, and a clean import
 
-**Status:** **M1–M3 BUILT on `dev` 2026-10-26** (not yet released); **M0 prepared, not run** (`make goal-lint-sessions ARGS=--dry-run …` — zero model calls; `--go` needs M's go-ahead); M4 waits on M0 + one teaching week — **1.1.141**. See [What shipped](#what-shipped--2026-10-26)
+**Status:** **M1–M3 RELEASED to test + prod in `v0.1.106`** (checked 2026-12-10; built 2026-10-26); **M0 prepared, not run** (`make goal-lint-sessions ARGS=--dry-run …` — zero model calls; `--go` needs M's go-ahead); M4 waits on M0 + one teaching week — **1.1.141**. See [What shipped](#what-shipped--2026-10-26)
 **Priority:** **P2** — the likeliest reason JB sees personas "give the same answers" in real lessons, while BENCH-2 sees the approaches differ in previews
 **Estimated:** ~1.5–2d (M0 measure first ~0.25d · M1 explicit precedence block ~0.25d · M2 authoring-time conflict lint ~0.75d · M3 clean import ~0.5d · M4 re-measure ~0.25d)
 **Scope:** Backend: a new `adk/teaching_precedence.py` + one line in the composition in `adk/agent.py`; `activity_copilot` / activity import path; an analysis-model lint call at save time. Frontend: one warning in the activity editor. Research: the 1.1.140 M3 real-session harness

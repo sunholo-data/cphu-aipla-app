@@ -1,6 +1,6 @@
 # Opening guidance only on the opening turn — the greeting re-emitted mid-conversation
 
-**Status:** **M0 + M1 SHIPPED (dev) 2026-09-22** — M2 (frontend skip races), M3 (model eval), M4 (authored opening) open — **1.1.127**
+**Status:** **M0 + M1 RELEASED to test + prod** (`v0.1.63`, checked 2026-12-10) — M2 (frontend skip races), M3 (model eval), M4 (authored opening) open — **1.1.127**
 **Priority:** **P1** — student-visible in 2 of 6 active groups on 2026-09-22; also the likely explanation for the September "greeting regression" (item 11) that [opening-knows-the-lesson](opening-knows-the-lesson.md) was marked SHIPPED against
 **Estimated:** ~1–1.5d (M0 greet-turn-only injection ~0.3d · M1 first-turn-without-greet block ~0.2d · M2 frontend races ~0.3d · M3 eval owed since item 11 ~0.3d · M4 authored opening message, optional ~0.5d)
 **Scope:** Backend — `adk/agent.py` (~862), `adk/proactive_greet.py`, `adk/teacher_focus.py`, `protocols/proactive_routes.py`. Frontend — `app/chat/[...path]/page.tsx` (~753), `lib/proactiveGreet.ts`, composer gating

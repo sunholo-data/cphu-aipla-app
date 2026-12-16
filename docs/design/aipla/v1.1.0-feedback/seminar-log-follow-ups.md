@@ -1,6 +1,6 @@
 # Seminar log follow-ups — what the 2026-10-05 prod logs showed that the notes did not
 
-**Status:** **1.1.151** · F3 **SHIPPED** 2026-10-05 · F1, F2b, F2c, F4, F5, F9 **IMPLEMENTED** 2026-10-05 (not yet deployed; prod steps below are M's) · F6 **DECIDED + IMPLEMENTED** 2026-10-08 (notes yes, restart no) · F2a, F7, F8 **OPEN** (need M / data / research)
+**Status:** **1.1.151** · F3 **SHIPPED** 2026-10-05 · F1, F2b, F2c, F4, F5, F6, F9 **RELEASED to test + prod** (`v0.1.82` / `v0.1.86`, checked 2026-12-10; prod steps below are M's; F6 notes yes, restart no) · F2a, F7, F8 **OPEN** (need M / data / research)
 **Priority:** **P1** for F1 (a teacher's document silently never reached the tutor) and F2 (English tutor for a Danish class) · **P2** for the rest
 **Estimated:** ~3.5d phased (F1 ~1.25d · F2 ~0.5d · F4 ~0.5d · F5 ~0.25d · F6 ~0.5d · F7–F9 recorded, not built)
 **Scope:** Backend `db/rag_corpus.py`, `protocols/curriculum_routes.py`, `auth/group_routes.py`, `auth/group_id_auth.py`, `adk/teacher_focus.py` / preambles; frontend `components/teacher/MaterialsSection.tsx`, the curriculum library, `components/teacher/ActivityBuilderBody.tsx`, `app/group/page.tsx`; `messages/{da,en}/`.

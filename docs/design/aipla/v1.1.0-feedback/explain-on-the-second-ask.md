@@ -1,6 +1,6 @@
 # Explain on the second ask — calibrating the tutor for 1st-years
 
-**Status:** **M0 BUILT (per-approach) 2026-10-26; values proposed, need JB/AR** — **1.1.129**. M1/M2 open
+**Status:** **M0 RELEASED to test + prod** (`v0.1.106`, checked 2026-12-10; per-approach values pending JB/AR confirmation) — **1.1.129**. M1/M2 open
 **Priority:** **P2** — no defect; a pedagogy calibration with direct evidence from the first 1st-year session. Needs JB (and ideally Tabita) before M1
 **Estimated:** ~1d (M0 second-ask rule ~0.3d · M1 class year → register ~0.4d · M2 eval from today's transcripts ~0.3d)
 **Scope:** Backend — `db/models/teaching_framework.py` (`explainPolicy`), `frameworks/instruction.py` (renders it), `backend/frameworks/*.yaml` (the values), generated tutor docs. M1: `db/models/class_.py` + teacher class settings. *(The original M0 targeted the SKILL.md templates; superseded 2026-10-26, see below.)*

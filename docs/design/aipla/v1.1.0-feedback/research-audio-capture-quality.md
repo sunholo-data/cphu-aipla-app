@@ -1,6 +1,6 @@
 # Research-audio capture & transcription quality (+ retention TTL capability)
 
-**Status:** Planned — born from the **16 June Jutland demo**; first execution doc off that demo's data
+**Status:** **M1–M3 SHIPPED & RELEASED** (`v0.1.0`, checked 2026-12-10) — born from the **16 June Jutland demo**; first execution doc off that demo's data
 **Priority:** P1 — the research-audio strand produced near-unusable transcripts at the first real classroom scale; it must work before the **2026-08-14 teacher pilot**
 **Estimated:** ~2.5–4d phased — Phase A (Gemini transcription + capture robustness) ~1.5d ships first; Phase B (retention TTL capability) ~0.5d; Phase C (fidelity archive) ~1–2d, gated
 **Scope:** Backend (STT request config in `backend/voice/providers/gcp_stt.py`, re-transcribe path in `backend/protocols/recording_routes.py`); frontend (recorder lifecycle in `frontend/src/lib/audioCapture.ts` + `LessonRecordingPanel.tsx`); infra (config-driven bucket lifecycle in `infrastructure/modules/voice/main.tf`); CLI (`aiplatform audio retranscribe`)

@@ -1,6 +1,6 @@
 # Raw citation markers leaking into chat — suppress, or resolve into a real workbench reference
 
-**Status:** **Option (a) SHIPPED (dev) 2026-09-22** — root cause established the same day; option (b) open — **1.1.122**
+**Status:** **Option (a) RELEASED to test + prod** (`v0.1.63` / `v0.1.75`, checked 2026-12-10) — root cause established 2026-09-22; option (b) open — **1.1.122**
 **Priority:** **P1** (upgraded from *to investigate*, 2026-09-22 — 13% of tutor turns in a live class carried the marker) (a raw internal token in a student-facing chat is a trust defect on its face, in the same family as the citation-voice problem 1.1.63 already fixed once); **build priority depends on which of the two options below is chosen**
 **Estimated:** Investigation ~0.5d (confirm mechanism against `busy-garden-11` logs and `grounding_metadata` handling). Then either: (a) suppress ~0.5d, or (b) resolve into a workbench reference ~1.5–2d (extends `DocumentsPanel`)
 **Scope:** Backend — wherever Vertex AI RAG grounding metadata / citation markers reach the model's output text (`backend/adk/curriculum_retrieval.py`, `backend/adk/agent.py`'s grounding wiring). Frontend, if (b) is chosen — `DocumentsPanel.tsx` gains a way to jump to a cited source.

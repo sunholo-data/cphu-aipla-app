@@ -1,6 +1,6 @@
 # Student-submission surfaces — image-based solutions + element reconciliation
 
-**Status**: Design (OPEN)
+**Status**: **SHIPPED & RELEASED** (`v0.1.0`, M0–M3; checked 2026-12-10)
 **Priority**: P1 — corrects two 1.1.45 design mistakes before the pilot
 **Estimated**: ~3–5d phased (reconcile ~1d · photo solution ~1d · whiteboard ~1.5–2d · TipTap removal + migrate ~0.5d)
 **Scope**: Fullstack

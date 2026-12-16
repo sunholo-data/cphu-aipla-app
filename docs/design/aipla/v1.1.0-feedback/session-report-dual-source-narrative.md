@@ -1,6 +1,6 @@
 # Session-report narrative — dual-source (chat + audio), readable inputs, debounced regen
 
-**Status:** Planned — extends the shipped narrative (1.1.4) with the audio transcript (1.1.35) + a teacher-readable generation experience
+**Status:** **SHIPPED & RELEASED** (`v0.1.0`, A1–A5; checked 2026-12-10) — extends the shipped narrative (1.1.4) with the audio transcript (1.1.35) + a teacher-readable generation experience
 **Priority:** P1 — directly on the teacher pilot path; composes two shipped pieces (chat narrative + good audio transcript)
 **Estimated:** ~3d — backend dual-source + cache/debounce + inputs API ~1d; settle job (internal endpoint + Cloud Scheduler) ~0.7d; frontend readable-inputs + browseable sections + status ~1–1.5d
 **Scope:** Backend (`reports/narrative.py`, `reports/session_summary.py`, `protocols/reports_routes.py`, `db/models/chat_session.py` cache field, internal `warm-summaries` endpoint); infra (Cloud Scheduler — AIPLA's first app-level scheduler); frontend (teacher report page — readable inputs while generating + persistent browseable sections + status)

@@ -1,6 +1,6 @@
 # The class tutor picker was a no-op, and the class could not be renamed
 
-**Status**: **SHIPPED (dev) 2026-09-14** — 1.1.112
+**Status**: **SHIPPED & RELEASED to test + prod** (`v0.1.53`, checked 2026-12-10) — 1.1.112
 **Priority**: **P0** for the tutor half. The tutor layer is the extension's headline discipline-layer capability and a teacher on prod could not use it at all; 1.1.92's comparison matrix needs arms that a teacher can actually select
 **Estimated / actual**: ~0.75d
 **Scope**: Backend — three identity read sites routed through the existing 1.1.91 join; one Firestore field name. Frontend — mount a rename control on an endpoint that already existed

@@ -1,6 +1,6 @@
 # A lost turn is a degraded lesson; a lost session is lost evidence
 
-**Status**: **Design (OPEN)** — **1.1.100**
+**Status**: **LARGELY SUPERSEDED / PARTLY SHIPPED** — M0/M1 via `1.1.142` (`v0.1.77`), M2/M3 via `v0.1.115` quota resilience (checked 2026-12-10) — **1.1.100**
 **Priority**: **P1** — workstream F. Needs only the existing deployment: no students, no classroom, un-gated by both legal blockers
 **Estimated**: ~3–4d (M0 error classification ~1d · M1 fallback chain ~1d · M2 session-write resilience ~1d · M3 the loud-failure signal ~0.5d)
 **Scope**: Backend — `adk/quota_retry.py` widened into a classifier + chain; a resilience wrapper around `VertexAiSessionService`; a typed `RUN_ERROR` the frontend can render instead of a stream that simply stops

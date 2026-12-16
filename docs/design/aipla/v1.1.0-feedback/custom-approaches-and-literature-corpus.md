@@ -1,6 +1,6 @@
 # 1.1.110 — One editor, custom approaches, and a citation you can check
 
-**Status:** SHIPPED (dev) 2026-09-11 · **Owner:** M · **Reviewed:** 2026-09-11
+**Status:** **SHIPPED & RELEASED to test + prod** (`v0.1.45`, checked 2026-12-10) · **Owner:** M · **Reviewed:** 2026-09-11
 **Decided by:** M, 2026-09-11, in conversation.
 **Parent:** [researcher-configurable-tutors.md](researcher-configurable-tutors.md) (1.1.91) — this is M1's teacher tier, arrived at from a different direction.
 

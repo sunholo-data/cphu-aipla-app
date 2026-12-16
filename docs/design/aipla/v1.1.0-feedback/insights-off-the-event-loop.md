@@ -1,6 +1,6 @@
 # A researcher's dashboard froze a student's tutor for a minute — insights off the event loop
 
-**Status:** **M0 + guard SHIPPED (prod v0.1.63, 2026-09-22)** · **M2 (visible stall), M3 (report route) and M4 (alert — committed, not applied) BUILT 2026-09-29** in sprint CLASSVISIT-1 lane A, not yet on prod — only "Later" open — **1.1.131**
+**Status:** **M0 + guard SHIPPED (prod `v0.1.63`, 2026-09-22)** · **M2–M4 RELEASED to test + prod** (`v0.1.70`–`v0.1.106`, checked 2026-12-10; M2 visible stall, M3 report route, M4 alert) — only "Later" open — **1.1.131**
 **Priority:** **P0** — any researcher or teacher opening a cold insights view during a lesson stalls **every** student stream on that instance, and the class sees a dead tutor with no error
 **Estimated:** ~0.5d (M0 thread-offload every blocking route ~0.25d · M1 guard ~0.15d · M2 client stall message ~0.1d)
 **Scope:** Backend — `protocols/insights_routes.py`, `insights/cache.py`, any other `async def` route doing blocking I/O; a CI guard script. Frontend — `hooks/useSkillAgent.ts` watchdog

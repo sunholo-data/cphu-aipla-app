@@ -1,6 +1,6 @@
 # 1.1.111 — Retiring the standalone teaching style
 
-**Status:** SHIPPED (dev) 2026-09-11 · **Owner:** M · **Reviewed:** 2026-09-11
+**Status:** **SHIPPED & RELEASED to test + prod** (`v0.1.45`, checked 2026-12-10) · **Owner:** M · **Reviewed:** 2026-09-11
 **Decided by:** M, 2026-09-11: *"retire the standalone styles."*
 **Parent:** [researcher-configurable-tutors.md](researcher-configurable-tutors.md) (1.1.91) — this closes its **M6 clash gatekeeper** by removing the clash instead of policing it.
 

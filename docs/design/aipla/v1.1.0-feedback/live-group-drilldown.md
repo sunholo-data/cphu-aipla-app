@@ -1,6 +1,6 @@
 # Per-group live drill-down + live/report convergence (1.1.31 M2)
 
-**Status:** In progress (started 2026-06-29)
+**Status:** **SHIPPED & RELEASED** (`v0.1.0`, checked 2026-12-10)
 **Builds on:** [teacher-analytics-framework.md](teacher-analytics-framework.md) (the live class view) · [live-teacher-dashboard-sprint.md](live-teacher-dashboard-sprint.md) (M0/M1 shipped) · [session-report-summary-primary.md](session-report-summary-primary.md) (the per-group report this converges with)
 **Decision:** collapse the live-vs-post-hoc split at the **group** level into **one place** — the per-group report — which is *live while the group is active* and *frozen after*. The live class view drills into it. No duplicate "live transcript" surface.
 

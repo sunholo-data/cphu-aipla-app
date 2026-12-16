@@ -1,6 +1,6 @@
 # Shared MCP App guest bridge — one bridge, every host (AIPLA app · ChatGPT · Claude / SEP-1865)
 
-**Status:** **IMPLEMENTED + VERIFIED on `dev`** (2026-07-04, sprint SHARED-BRIDGE
+**Status:** **SHIPPED & RELEASED** (`v0.1.0`, checked 2026-12-10; implemented + verified on `dev` 2026-07-04, sprint SHARED-BRIDGE
 M1–M4). **The headline check passed live in ChatGPT** (M, 2026-07-04): hitting the
 commit button (Afspil) → ChatGPT **responds immediately stating what the student
 did** — i.e. the `window.openai.sendFollowUpMessage` turn fires on the labelled

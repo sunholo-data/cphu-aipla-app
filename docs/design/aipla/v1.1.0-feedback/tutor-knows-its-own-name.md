@@ -1,6 +1,6 @@
 # The tutor does not know its own name — the name axis has no reader in the prompt
 
-**Status:** **M0-lite + M1 + M3 SHIPPED (dev) 2026-09-22** — M2 (log the displayed persona) open — **1.1.126**
+**Status:** **M0-lite + M1 + M3 RELEASED to test + prod** (`v0.1.63`, checked 2026-12-10) — M2 (log the displayed persona) open — **1.1.126**
 **Priority:** **P1** — a student-visible trust defect, cheap to fix, and it affects *every* tutor, not only the unconfigured case where it surfaced
 **Estimated:** ~0.5–0.75d (M0 one derivation ~0.2d · M1 identity block in the prompt ~0.2d · M2 log what the student saw ~0.1d · M3 tests ~0.2d)
 **Scope:** Backend — `adk/tutor_resolution.py`, `adk/agent.py` instruction chain, `protocols/activity_config_routes.py`, `protocols/voice_routes.py`, `adk/callbacks/session.py`

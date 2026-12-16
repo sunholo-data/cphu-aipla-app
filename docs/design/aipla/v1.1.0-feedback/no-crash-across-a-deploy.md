@@ -1,6 +1,6 @@
 # No crash across a deploy — tell stale clients apart, and do not deploy into a lesson
 
-**Status:** **M0–M2 shipped 2026-09-29, deployed to prod in v0.1.70 (2026-09-30)** · **M3 shipped 2026-10-26** (option b, dev — not yet deployed) · **M4 measured 2026-10-26: 0 un-reloaded stale crashes in 21 days** — **1.1.138**. *(Corrected 2026-10-26: "not yet deployed" was stale — the tags containing all three M0–M2 commits start at v0.1.70.)*
+**Status:** **M0–M3 RELEASED to test + prod in `v0.1.106`** (checked 2026-12-10; M0–M2 initially deployed in `v0.1.70`, M3 option b released in `v0.1.106`; M1 school-hours refusal later removed in `v0.1.108`) · **M4 measured 2026-10-26: 0 un-reloaded stale crashes in 21 days** — **1.1.138**.
 **Priority:** **P1** — the second cause behind *"the platform crashed, refreshing fixed it"*. Teachers and students both hit it, and every instance so far lines up with a school-hours prod deploy. **Un-gated**
 **Estimated:** ~1.25–1.75d (M0 know what happened ~0.25d · M1 school-hours promote guard ~0.25d · M2 `deploymentId` ~0.5d · M3 service-worker fallback ~0.25–0.5d · M4 re-measure ~0.25d)
 **Scope:** Frontend: `lib/staleDeployReload.ts`, `components/GlobalErrorReporter.tsx`, `app/error.tsx`, `next.config.*`, `public/sw.js`. Ops: `scripts/promote-env.sh`

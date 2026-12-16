@@ -1,6 +1,6 @@
 # Competency rubrics — a rubric experimentation platform (MAPS + SAAR as seed lenses), four-format quizzes, misconception index
 
-**Status:** **Proposed — extends the R1 input, does not re-litigate it.** The offline judge
+**Status:** **SHIPPED & RELEASED** (`v0.1.0`, RUBRIC-1 + RUBRIC-2 M0–M4; checked 2026-12-10). The offline judge
 prototype + misconception index are **un-gated**; anything surfaced in the teacher UI in rubric
 vocabulary stays **R1-gated** (same split discipline as [1.1.31](teacher-analytics-framework.md)).
 **2026-07-13 reframe (M's steer):** the compute layer is no longer a fixed MAPS/SAAR pair — it

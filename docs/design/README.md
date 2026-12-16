@@ -7,8 +7,8 @@ of it is inherited-template history. Read this before browsing.
 
 | You want… | Go to |
 |---|---|
-| **The AIPLA build sequence / roadmap** (what's shipped, what's next) | [`aipla/SEQUENCE.md`](aipla/SEQUENCE.md) |
-| A specific AIPLA feature's execution design (paths, wire shapes, acceptance) | `aipla/<version>/` — `v0.1.0-jutland`, `v1.0.0-pilot`, `v1.1.0-feedback`, `v2.0.0-handover`, `post-pilot` |
+| **The AIPLA build sequence / roadmap** (what's shipped, what's next) | [`aipla/SEQUENCE.md`](aipla/SEQUENCE.md) · **Active extension index:** [`aipla/v2.1.0-extension/SEQUENCE.md`](aipla/v2.1.0-extension/SEQUENCE.md) · **Dec 2026 roadmap:** [`../notes-2026-12-10-roadmap.md`](../notes-2026-12-10-roadmap.md) |
+| A specific AIPLA feature's execution design (paths, wire shapes, acceptance) | `aipla/<version>/` — `v0.1.0-jutland`, `v1.0.0-pilot`, `v1.1.0-feedback`, `v2.0.0-handover`, `v2.1.0-extension`, `tutors`, `post-pilot` |
 | **Product / pedagogical design** (ADRs 001–015, strands, timeline, evaluation) | the **AIPLA scoping site** (public site <https://aipla.ku.dk/project>) — *not in this repo* |
 | Maintainability & handover plan | [`aipla/v1.1.0-feedback/handover-maintainability-audit.md`](aipla/v1.1.0-feedback/handover-maintainability-audit.md) + its `-sprint.md` |
 

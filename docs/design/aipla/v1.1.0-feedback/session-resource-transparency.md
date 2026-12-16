@@ -1,6 +1,6 @@
 # What this session cost — resource use in units a physics class can read
 
-**Status**: **Design (OPEN)** — **1.1.94**
+**Status**: **Design (OPEN)** — **1.1.94** *(2026-12-10 note: echoed by Nørre Gymnasium's 2026-12-10 feedback — "The number of remaining tokens isn't displayed".)*
 **Priority**: **P2** — small, and unusually well-aligned with the subject being taught
 **Estimated**: ~1.5–2d (M0 per-session accounting ~0.5d · M1 energy conversion ~0.5d · M2 student surface ~0.75d)
 **Scope**: Backend — per-session resource aggregation over the shipped token/cost telemetry, plus an energy conversion with a cited factor; frontend — a student-facing and a teacher-facing readout

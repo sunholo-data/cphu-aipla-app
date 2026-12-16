@@ -1,6 +1,6 @@
 # Student image / document upload — multimodal chat input
 
-**Status:** Planned (P1, largest in this batch); **supersedes the originally-planned 1.10** `multimodal-ingestion-via-ailang-parse.md`
+**Status:** **SHIPPED & RELEASED** (`v0.1.0`, checked 2026-12-10); **supersedes the originally-planned 1.10** `multimodal-ingestion-via-ailang-parse.md`
 **Last Updated:** 2026-06-09 (added the 9 June no-person guardrail + units loop)
 **Priority:** P1 — **most-requested student-facing feature** in the 3 June check-in; reinforced + refined 9 June
 **Estimated:** ~2d (base) + **~1d (no-person guardrail) + ~2h (units-loop prompt)** from the 9 June additions

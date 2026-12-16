@@ -1,6 +1,6 @@
 # Teacher activity authoring — non-sim activities first class
 
-**Status:** Planned (P1, aggressive v1.1 target — phased; thin slice pre-freeze)
+**Status:** **SHIPPED** (`v0.1.0`, extended by 1.1.38/1.1.41/1.1.43/1.1.45; checked 2026-12-10)
 **Last Updated:** 2026-06-15 (15 June: per-activity RAG **source-selection** sharpened to a first-class authoring control — see *Per-activity RAG source selection*)
 **Priority:** **P1** — recorded as *"the primary design priority in the 3 June teacher check-in"* in the scoping site (`strands.qmd`, three separate mentions). Teachers want to create activities from scratch — including activities with **no simulator at all** — without a developer in the loop.
 **Estimated:** ~6–8d full builder; **~1.5d for the M0 pre-freeze thin slice** (see Milestone phasing)

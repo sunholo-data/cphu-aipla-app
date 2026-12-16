@@ -1,6 +1,6 @@
 # The tutor directs the student to the workbench — an affordances block, a referral rule, and a count
 
-**Status:** **Implemented M1–M5 (2026-10-05), unreleased** — M6 (release + re-measure) open; O1–O5 still open — **1.1.149**
+**Status:** **M1–M5 RELEASED to test + prod** (`v0.1.82`, checked 2026-12-10) — M6 (re-measure) open; O1–O5 still open — **1.1.149**
 **Priority:** **P1** — the 29 September meeting named the workbench↔tutor coupling as what makes the platform worth using instead of ChatGPT, and the first teacher seminar on prod saw no evidence of it. Un-gated
 **Estimated:** ~3–3.5d phased (M0 evidence ~0.25d, M runs the SQL · M1 shared referral matcher ~0.5d · M2 affordances block + per-turn referral nudge ~1d · M3 remove the "no simulator" contradiction and fix the opening pointer ~0.25d · M4 framework `workbench_use` field, unset everywhere ~0.5d · M5 referral probe in the bench + live smoke ~0.75d · M6 release + re-measure ~0.25d)
 **Scope:** Backend: a new `adk/workbench_affordances.py`, `adk/agent.py` (one more provider in `compose_instruction_providers`), `adk/proactive_greet.py` (`_first_element`), `db/models/teaching_framework.py` (one optional field), `skills/templates/concept-dialogue/SKILL.md` (two sentences), a new `analytics/workbench_referral.py`, `scripts/bench-tutor-discrimination.py` + `research/tutor-discrimination/scenarios.yaml`. No frontend, no schema change to activities, no new authoring surface

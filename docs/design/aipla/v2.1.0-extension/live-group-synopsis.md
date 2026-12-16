@@ -1,7 +1,7 @@
 # The live view says what each group has been doing in the last few minutes
 
-**Status**: **M0 + M1 + M3 + M4 RELEASED** — M0/M1/M3 first tagged in v0.1.114, M4 in v0.1.115; all in v0.1.118 (test + prod). M2 (per-group written synopsis) open; **decided 2026-12-08: M2 includes the live audio transcript as data.** See [Addendum 2026-12-08](#addendum-2026-12-08--released) — **1.1.163**
-**Last Updated**: 2026-12-08
+**Status**: **M0 + M1 + M3 + M4 RELEASED** — M0/M1/M3 first tagged in v0.1.114, M4 in v0.1.115; all in v0.1.118 (test + prod). M2 (per-group written synopsis) open; **decided 2026-12-08: M2 includes the live audio transcript as data.** **2026-12-10 feedback (Tørring Gym):** teachers requested per-group summaries (M2) and tuning the summary prompt to focus more on *the content of students' learning* rather than activity mechanics. See [Addendum 2026-12-08](#addendum-2026-12-08--released) — **1.1.163**
+**Last Updated**: 2026-12-10
 **Priority**: **P1**. Teachers like the live view and ask for the next step: *what is this group actually doing?* Today the answer is one word (*active / quiet / stuck*), and getting more means leaving the class page for the group report
 **Estimated**: **~3d** (M0 window query ~0.5d · M1 the "what they did" line, no model ~0.75d · M2 the one-paragraph synopsis ~0.75d · M3 the row opens in place ~0.5d · M4 the class summary is built from the synopses ~0.25d · M5 tests ~0.25d)
 **Scope**: Backend: a new `analytics/group_window.py` (one BigQuery read per group and window), a new `analytics/group_synopsis.py` (the model call, cached), one route `GET /api/classes/{id}/groups/{code}/recent?minutes=` in `protocols/classes_routes.py`, `config/models.yaml` (a `live_synopsis` purpose). Frontend: `app/teacher/classes/[id]/_GroupsTable.tsx` (a row that opens), `_LiveClassView.tsx` (the class summary reads the synopses), `frontend/messages/{da,en}/` (copy). No new collection

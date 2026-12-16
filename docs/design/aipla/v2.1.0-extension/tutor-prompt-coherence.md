@@ -446,16 +446,25 @@ answer of short sentences scores well. So:
 | "Write at LIX N" | weak | Keep LIX as the dashboard band, not the instruction |
 | Measure-and-regenerate after the reply | strong, but adds latency to every over-long turn | Out of scope here |
 
-**Proposed starting targets, for JB to set** (Open decision 7): a normal reply
-at most **3 sentences, 60 words, 1 question**; an explanation the student asked
-for (the explain policy) up to **100 words**; pooled LIX for Danish replies
-**at most 40** as a band to watch. M0's baseline query decides whether these
-are tight or loose.
+**Proposed starting targets — revised 2026-12-10 (M, from Favrskov Gymnasium feedback):**
+Instead of one fixed house-style length, make reply length and language
+simplicity a **configurable reading-level preset on the Class** (inherited by
+its activities, with an optional per-activity override), and make **`simple`
+(shorter and simpler than today) the default**:
 
-**Per approach or house style?** House style first: one number for everyone,
-because verbosity is a model habit, not a pedagogy (the same reasoning as the
-praise block, `agent.py:1083-1088`). An approach may later carry an override
-(a field beside `explainPolicy`), only if a researcher asks for it.
+- **`simple` (default):** at most **2–3 short sentences (~45–50 words), 1 question**; plain everyday phrasing before technical terms; no multi-paragraph replies unless the student explicitly asks for an explanation (up to ~80 words).
+- **`standard`:** at most **3 sentences (~60–75 words), 1 question**; normal stx physics register; explain policy up to ~100 words.
+- **`advanced`:** fuller physics terminology and short derivations when needed (up to ~100–120 words), still **1 question**.
+
+Pooled Danish LIX remains the **measurement band** on the dashboard (not an
+instruction to the model), calibrated after M0's baseline query.
+
+**Why on the Class (not per approach)?** Reading level and reply brevity are
+properties of the students in front of the teacher (e.g. 1.g Physics C vs 3.g
+Physics A), not of the pedagogical approach. Every approach still runs the same
+one tail block, parameterised by the resolved class/activity reading level. An
+approach may later carry an override (beside `explainPolicy`), only if a
+researcher asks for it.
 
 #### Verify (M6)
 
@@ -595,8 +604,8 @@ No code. I did not run these.
 | 4. The "tone" line on the activity page | M + JB | (a) remove; (b) show the approach's register when set; (c) keep | (b). It is the honest version of what the line meant to say; (c) shows teachers a setting that does nothing | M3 |
 | 5. `adk/authoring_framework.py` | M | (a) remove; (b) keep for 1.1.50 M2 | (a). It gates nothing and has no importer; git keeps it if 1.1.50 resumes | M3 |
 | 6. Reply metrics: stamp per turn, compute on read, or both | M | (a) stamp three ints + compute on read; (b) compute on read only; (c) stamp only | (a). On read covers all history exactly; the stamp makes SQL and exports easy. Costs one `tf-apply` | M4 |
-| 7. Length targets | JB (with AR) | words 50 / 60 / 80; sentences 3; questions 1; explain 100 words; Danish pooled LIX band 35 / 40 / 45 | 60 words, 3 sentences, 1 question, explain 100, LIX band 40, set after M0 Q2 | M6 |
-| 8. Where the target lives | JB / AR | (a) house style, one number; (b) per approach; (c) both, approach overrides | (a) now, (c) only if a researcher asks | M6 |
+| 7. Length & reading-level targets | M (decided 2026-12-10) + JB to tune bands | 3 class presets: `simple` (default: 2–3 short sentences / ≤50w / 1q), `standard` (≤3s / ≤75w / 1q), `advanced` (≤120w / 1q); pooled LIX as dashboard band only | **Decided (M, 2026-12-10):** configurable reading level with `simple` (shorter/simpler than today) as default; JB tunes exact word/LIX bands after M0 Q2 | M6 |
+| 8. Where the target lives | M (decided 2026-12-10) | (a) house style, one number; (b) per approach; (c) on the Class (inherited by activities, optional override) | **Decided (M, 2026-12-10):** (c) on the **Class** (same inheritance pattern as class tutor/language), with `simple` default | M6 |
 | 9. Example replies in the length block | JB | (a) none; (b) one per language; (c) language-neutral | (b), short, reviewed by JB. Strongest lever, ~400 chars a turn | M6 |
 | 10. Fix the language contradiction which way | JB | (a) the directive wins: delete "match the student's language" in three places; (b) follow the student's written language, drop "only if they ask" | (a). 1.1.63 already chose it once; the switch (DA \| EN) is the student's way to choose | M6 |
 | 11. Spend on the before/after bench and the judge | M | per run, after `--dry-run` prints calls and cost | Yes for the bench (two runs); judge on a subset (4 skills × approaches × 2 shapes) | M6, M7 |

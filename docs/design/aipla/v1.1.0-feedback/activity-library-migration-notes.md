@@ -4,7 +4,7 @@ Records every Firestore side effect of the `activity_configs → activities`
 backfill, so test/prod cutover is a known recipe (the side-effects discipline).
 
 **Script:** [`backend/scripts/backfill_activities.py`](../../../backend/scripts/backfill_activities.py)
-**Status:** code-complete + tested (in-memory). **APPLIED to `aipla-dev-2026` on 2026-06-24**, then **re-run with `--reset` after a dedup + teacher-only fix** (see below). Final dev state: **12 activities across 5 teachers, no per-owner duplicates, `manage-class` excluded.** **test/prod NOT yet run.**
+**Status:** **HISTORICAL / OBSOLETE** (June 2026 ALS-1 backfill note; live on all envs, checked 2026-12-10). Originally applied to `aipla-dev-2026` on 2026-06-24 (12 activities across 5 teachers, no per-owner duplicates, `manage-class` excluded).
 
 ### Dedup + teacher-only fix (2026-06-24, second pass)
 

@@ -1,6 +1,6 @@
 # ID-0 — Which identity service: survey and recommendation
 
-**Status:** **SURVEY DONE, DECISION OPEN.** This is the recommendation for D1 in the [umbrella](protocol-first-identity.md#14-decisions-this-design-has-not-made-v01-open-decisions-plus-v02-additions). The decision waits on a two-day spike (§5) and one legal answer (§4.3)
+**Status:** **DECIDED (`sunholo-auth` / Better Auth) — implemented on `dev` and live on `test` (`v0.1.121`, `aipla-test.auth.sunholo.com`)** (updated 2026-12-10). See [auth-server-integration.md](auth-server-integration.md) for the live integration; prod cutover and institutional federations (Entra/WAYF/Unilogin) remain open. *(Original 2026-10-27 survey and rationale preserved below.)*
 **Parent:** [protocol-first-identity.md](protocol-first-identity.md) (1.1.159), sub-doc ID-0
 **Created:** 2026-10-27. All product facts were checked against vendor docs, release notes and issue trackers **on 2026-10-27**. Items marked *UNVERIFIED* could not be confirmed. This area moves monthly (Better Auth CIMD shipped in April, Zitadel DCR in August, Clerk CIMD in September), so re-check before deciding if more than a month has passed
 **Estimated:** this doc ~0.5d (done) · the spike in §5 ~2–3d (S11, the portability check, is a few hours)

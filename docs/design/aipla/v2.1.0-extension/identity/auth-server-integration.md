@@ -1,6 +1,6 @@
 # AIPLA ↔ `auth-server` Integration Design (ID-5 / ID-6)
 
-**Status:** Ready for implementation on `aipla-dev-2026` (auth-server realm `aipla` is live on `sunholo-auth-dev`).
+**Status:** **IMPLEMENTED on `dev` (`83d117ec`) & RELEASED to `test` (`v0.1.121`, `aipla-test.auth.sunholo.com`); NOT yet on `prod` (`v0.1.120`)** (updated 2026-12-10). Coexistence mode (BFF routes, userinfo fallback, role parity, Scaleway TEM mail hooks, teacher migration script, OIDC JWT acceptance on staff routes, full logout) is live on dev + test; OIDC-only cutover flag and promote wiring are on `dev`. Institutional federation (Entra, WAYF, Unilogin) and prod cutover remain open.
 **Scope:** Connect `cphu-aipla-app` (Next.js BFF + FastAPI backend) to the standalone Sunholo OIDC service (`sunholo-data/auth-server`) in coexistence with Firebase Auth, starting on dev and preparing for test/prod and institutional federation (Entra, WAYF, Unilogin).
 **Related:**
 - [protocol-first-identity.md](protocol-first-identity.md) — umbrella identity architecture (ID-5 BFF, ID-6 Firebase coexistence, ID-8 auth runtime)

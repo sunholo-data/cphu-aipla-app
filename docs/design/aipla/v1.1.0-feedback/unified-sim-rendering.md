@@ -1,6 +1,6 @@
 # Unified sim rendering — one system for simulations (retire the slug-driven path)
 
-**Status:** Planned — **PRE-PILOT cleanup** (raised 2026-06-25, M). Surfaced by the
+**Status:** **SHIPPED & RELEASED** (`v0.1.0`, `GenericArtefactFrame`; checked 2026-12-10). Surfaced by the
 ALS-1 activity migration: a teacher edits a migrated "Problem-set hints (Boldkast)"
 activity and the builder preview is empty, but the student sees the sim — a visible
 "dirty in-between" that erodes trust in the editor.

@@ -1,7 +1,7 @@
 # The teacher's live status counts work in the workbench, not only chat
 
-**Status**: **M1–M4 RELEASED** — built 2026-11-26, first tagged in v0.1.114, in v0.1.118 (test + prod). See [Addendum 2026-12-08](#addendum-2026-12-08--released) — **1.1.161**
-**Last Updated**: 2026-12-08
+**Status**: **M1–M4 RELEASED** — built 2026-11-26, first tagged in v0.1.114, in v0.1.118 (test + prod). See [Addendum 2026-12-08](#addendum-2026-12-08--released). **2026-12-10 follow-up (Tørring Gym):** `recording_routes.py` does not yet call `touch_work(user.group_id, "recording")`, so active audio recording/discussion still does not register in the live status chip — **1.1.161**
+**Last Updated**: 2026-12-10
 **Priority**: **P1**. Today the label is wrong in the direction that costs the most: it can send the teacher to the group that is working hardest. It is also the trigger [1.1.162](tutor-interjects.md) would build on, so it has to be right first
 **Estimated**: **~1.5d** (M0 evidence ~0.25d · M1 one "last work" stamp ~0.5d · M2 signals read it ~0.25d · M3 teacher copy ~0.25d · M4 tests ~0.25d)
 **Scope**: Backend: `db/group_sessions.py` (one stamp beside lock, pulse and presence), the four `protocols/*_progress_routes.py` writers plus `iframe_context_routes.py` (stamp on write), `analytics/live_class.py` (read it), `protocols/classes_routes.py:828` (unchanged call). Frontend: `app/teacher/classes/[id]/_GroupsTable.tsx` (status chip), `frontend/messages/{da,en}/` (copy). No new collection

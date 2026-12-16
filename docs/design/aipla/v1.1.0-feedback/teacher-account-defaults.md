@@ -1,6 +1,6 @@
 # Teacher account defaults + runtime beta-features opt-in
 
-**Status:** Proposed (SETTINGS-1 executes immediately — M, 2026-07-11)
+**Status:** **SHIPPED & RELEASED** (`v0.1.0`, checked 2026-12-10; SETTINGS-1)
 **Last Updated:** 2026-07-11
 **Priority:** P2 (quality-of-life + the flag-graduation mechanism the pilot needs)
 **Estimated:** ~1–1.5d (prefs store + API ~0.5d · Defaults card + seeding ~0.5d · beta-flag tri-state + one converted flag ~0.5d)

@@ -41,7 +41,7 @@ for seq in pathlib.Path(DESIGN_ROOT).rglob("SEQUENCE.md"):
 
 log = subprocess.run(["git", "log", "--pretty=format:%s"],
                      capture_output=True, text=True).stdout.splitlines()
-SHIPPED = ("shipped", "implemented", "✅", "done", "partly")
+SHIPPED = ("shipped", "implemented", "released", "superseded", "✅", "done", "partly")
 flagged = []
 for num, p in mapping.items():
     if "implemented/" in str(p):

@@ -1,6 +1,6 @@
 # Pedagogical framework presets — Betty's Brain, Productive Failure, and teacher-authored frameworks
 
-**Status:** Design (OPEN) — **P1.** Written 2026-08-06 from Aswin's 2026-08-06 feedback, endorsing Jesper's steer.
+**Status:** **SUPERSEDED** by `1.1.91` ([`researcher-configurable-tutors.md`](researcher-configurable-tutors.md)), `1.1.110`, and `1.1.135` (checked 2026-12-10) — originally written 2026-08-06 from Aswin's 2026-08-06 feedback, endorsing Jesper's steer.
 **Priority:** **P1** — this is the research programme's core question in product form: *does the tutor's pedagogical stance change what students learn?* Without a second framework there is nothing to compare Socratic against, and Strand A's research design has no independent variable. Material for the **21 August teacher training**.
 **Estimated:** ~3d (M1 framework axis ~0.75d · M2 Betty's Brain ~0.75d · M3 Productive Failure + phase state ~1d · M4 teacher-authored ~0.5d). Excludes the pedagogical authoring itself, which is AR/JB work.
 **Scope:** Backend-heavy — a `pedagogical_framework` field on `ActivityConfig` orthogonal to `interaction_style`, a framework preamble set beside [`backend/skills/preambles/interaction_style/`](../../../../backend/skills/preambles/interaction_style/), phase state for Productive Failure, and a teacher-authored override riding [1.1.47](prompt-transparency-and-config.md). Frontend: a framework picker + explainer in the activity builder.

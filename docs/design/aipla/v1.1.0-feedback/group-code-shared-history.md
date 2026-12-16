@@ -1,6 +1,6 @@
 # Many devices on one group code — the tutor reads a conversation nobody can see
 
-**Status:** **Partly implemented** (2026-10-05, branch commits, not yet on `dev`) — **1.1.145**. M1, M2, M3 and the shared-conversation prompt line shipped; **M4 not started (gated on JB)**; **M5 not started (threshold is M's call)**. See [Implementation notes](#implementation-notes-2026-10-05).
+**Status:** **M1–M3 RELEASED to test + prod** (`v0.1.82` / `v0.1.86`, checked 2026-12-10; built 2026-10-05) — **1.1.145**. M1, M2, M3 and the shared-conversation prompt line shipped; **M4 not started (gated on JB)**; **M5 not started (threshold is M's call)**. See [Implementation notes](#implementation-notes-2026-10-05).
 **Priority:** **P1** for M0–M2 (a teacher-visible correctness gap on prod, and it corrupts what the logs mean) · **P2** for M3–M5
 **Estimated:** ~2.5–3d phased (M0 evidence ~0.25d · M1 server-authoritative session per (group, activity) ~0.75d · M2 every device renders the shared transcript ~0.75d · M3 bind a session to its activity ~0.5d · M4 device *count* on the log row ~0.25d · M5 crowded-code hint for teachers ~0.25d)
 **Scope:** Backend: `db/group_sessions.py`, `protocols/session_bootstrap_routes.py`, `auth/group_routes.py`, `db/chat_sessions.py`, `skills/skill_processor.py`, `observability/chat_log.py` + `infrastructure/modules/chat-logs/views.tf`. Frontend: `app/chat/[...path]/page.tsx`, `hooks/useSessionMessages.ts`, `hooks/useGroupPulse.ts`, `hooks/useStableThreadId.ts`, `components/chat/ChatMessageList.tsx`

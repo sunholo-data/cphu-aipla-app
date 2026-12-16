@@ -1,6 +1,6 @@
 # Try as student — the builder opens the real student view, no join code
 
-**Status:** **SHIPPED (code) 2026-09-24** — **1.1.133**
+**Status:** **SHIPPED & RELEASED to test + prod** (checked 2026-12-10; code 2026-09-24; follow-up fixes tracked in [`../v2.1.0-extension/try-as-student-fixes.md`](../v2.1.0-extension/try-as-student-fixes.md), 1.1.167) — **1.1.133**
 **Priority:** **P1** — teacher-requested, and the workaround (minting a real join code per test) fails often and pollutes class data
 **Estimated:** ~0.75–1d
 **Scope:** Backend — `auth/group_id_auth.py` (code prefix), `db/classes.py` (preview mint), `protocols/activity_routes.py` (route), `analytics/research_logs.py` (exclusion). Frontend — the activity builder button, the `/group` join page

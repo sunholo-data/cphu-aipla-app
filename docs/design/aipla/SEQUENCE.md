@@ -31,31 +31,19 @@ AIPLA's own versions, **not** related to the template's `v6.x.x` versions.
 | **v0.1.0-jutland** | 2026-05-27 (Wed) | JB + Aswin demo to ~2–3 Jutland stx teachers | Single physics-tutor skill, group-ID join, deployed dev URL |
 | **v1.0.0-pilot** | 2026-08-14 (Fri) | Danish teacher pilot — 10 teachers + K | 5 skills + curated sim library + teacher config + multimodal + BigQuery logs + per-class budgets enforced + **teacher monitoring & analysis (session rubric)** |
 | **v2.0.0-handover** | 2026-09-15 (Mon) | Handover milestone — co-owners can run AIPLA; M continues to at least 2027-04 | v1 + runbooks + eval automation + DPIA + scoping-note Strand C delivered |
-| **v2.1.0-extension** | 2027-04-30 (boundary) | The extension: M at 2.5 days/week, AD from ~2026-10-01, AR throughout | The **discipline layer** — not the shell. See [the plan](v2.1.0-extension/plan-2026-09-to-2027-04.md) |
+| **v2.1.0-extension** | 2027-04-30 (boundary) | The extension: M at 2.5 days/week, AD from ~2026-10-01, AR throughout | The **discipline layer** — not the shell. See [v2.1.0-extension/SEQUENCE.md](v2.1.0-extension/SEQUENCE.md) and [the plan](v2.1.0-extension/plan-2026-09-to-2027-04.md) |
 
-## Current execution priority — the extension (2026-09-01)
+## Current execution priority — December 2026 (updated 2026-12-10)
 
-**Superseded: "pilot readiness (2026-07-24)".** That block described a pilot that
-has since happened (2026-08-21, 12 teachers, 334 turns) and environments that are
-now all live and level at `v0.1.32`.
+Environments as of 2026-12-10: **`prod` at `v0.1.120`** (+ `clipboard-write` frontend hotfix), **`test` at `v0.1.121`** (OIDC coexistence), **`dev` at `83d117ec`**.
 
-Two documents carry the current picture:
+Three documents carry the active picture:
 
-- **[retrospective-2026-05-to-09.md](retrospective-2026-05-to-09.md)** — what the
-  contracted window actually produced, what went wrong, and the five lessons.
-  Read this before planning anything.
-- **[v2.1.0-extension/plan-2026-09-to-2027-04.md](v2.1.0-extension/plan-2026-09-to-2027-04.md)**
-  — the plan to April 2027. **~75 working days, roughly half the weekly rate of
-  the window that precedes it.**
+- **[notes-2026-12-10-roadmap.md](../../notes-2026-12-10-roadmap.md)** — phased roadmap from the 2026-12-10 school feedback (Phase 1: classroom voice fixes + 1-click sim trial/Claude import; Phase 2: narrated progress, class concept map drill-downs, approach improvement loop; Phase 3: UI simplification; Phase 4: individual student auth & data model).
+- **[v2.1.0-extension/SEQUENCE.md](v2.1.0-extension/SEQUENCE.md)** — authoritative index of all 34 extension design docs (`1.1.115`–`1.1.172` + identity + in-app sims + UI sweep) and open feedback gaps.
+- **[v2.1.0-extension/plan-2026-09-to-2027-04.md](v2.1.0-extension/plan-2026-09-to-2027-04.md)** — overall extension capacity (~75 working days to April 2027) and discipline-layer strategy. *(Historical retrospective: [retrospective-2026-05-to-09.md](retrospective-2026-05-to-09.md).)*
 
-The priority order there is: close the 09-15 milestone (~5d) → onboard AD from
-~1 Oct (~8d, highest leverage) → teacher-feedback residue (~10d) → **the
-discipline layer (~25d, the strategic bet)** — with institutional alignment and
-silent-failure hardening running alongside, and ~25% deliberately unallocated.
-
-> **2026-09-15 is a checkpoint inside that plan, not its end.** Per-feature
-> counts and "still to do" lists further down this file are historical snapshots
-> from the contract window, not the current queue.
+> **Note:** Phase 0–3 tables below are historical snapshots from the May–September 2026 contract window. Use [v2.1.0-extension/SEQUENCE.md](v2.1.0-extension/SEQUENCE.md) for current shipped-vs-open status.
 
 ## Phase 0 — Jutland demo (v0.1.0)
 

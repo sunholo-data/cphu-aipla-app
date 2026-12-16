@@ -1,6 +1,6 @@
 # The tutor never claims notes it cannot see
 
-**Status:** **M0 SHIPPED (dev) 2026-09-22** — M1–M3, eval and the join-link fix open — **1.1.132**
+**Status:** **M0 RELEASED to test + prod** (`v0.1.63`, checked 2026-12-10) — M1–M3, eval and the join-link fix open — **1.1.132**
 **Priority:** **P1** — the tutor invented the content of a teacher's notes, repeatedly, to a student who then caught it. That is the Axiom 2 (Earned Trust) failure in its plainest form, and the first maths activity hit it within an hour
 **Estimated:** ~1–1.25d (M0 honest-absence block ~0.25d · M1 log what the tutor could read ~0.2d · M2 authoring warns on a referenced-but-missing doc ~0.3d · M3 "notes" as context, not curriculum ~0.25d · eval ~0.2d)
 **Scope:** Backend — `adk/curriculum_retrieval.py`, `adk/callbacks/activity_documents.py`, `adk/teacher_focus.py`, `adk/agent.py`, chat-log stamp. Frontend — activity builder materials step

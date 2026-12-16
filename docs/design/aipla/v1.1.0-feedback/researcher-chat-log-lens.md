@@ -1,6 +1,6 @@
 # 1.1.109 — Researcher chat-log lens: conversations by teaching approach
 
-**Status:** SHIPPED (dev) 2026-09-11 · **Owner:** M · **Reviewed:** 2026-09-11
+**Status:** **SHIPPED & RELEASED to test + prod** (`v0.1.45` / `v0.1.48`, checked 2026-12-10) · **Owner:** M · **Reviewed:** 2026-09-11
 **Surface:** `/teacher/research/logs` (researcher-only) · **API:** `/api/research/logs/*`
 **Predecessor:** [handover-2026-09-11.md](handover-2026-09-11.md) action 3 —
 *"researchers see every conversation grouped by teaching style, in tabs, with an
