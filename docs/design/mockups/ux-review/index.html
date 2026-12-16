@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AIPLA · English design review</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head><body>
+<header><nav aria-label="Review screens"><strong>AIPLA design review</strong><a href="#teacher">Teacher</a><a href="#student">Student</a><a href="#research">Researcher</a></nav><div class="switch" aria-label="Screen version"><button id="current">Current</button><button id="proposed">Proposed</button></div><button id="review">Give feedback</button></header>
+<div class="task"><span id="hint"></span><button id="restart">Restart walkthrough</button></div>
+<iframe id="screen" title="AIPLA screen under review"></iframe>
+<dialog id="feedback"><form><h2>Review this screen</h2><p id="context"></p><label>Decision<select required name="decision"><option value="">Choose a decision</option><option>Approve design</option><option>Request changes</option><option>Leave a comment</option></select></label><label>Feedback<textarea name="note" rows="4" maxlength="2800"></textarea></label><div><button type="button" id="close">Close</button><button>Save review</button></div><p role="status" id="status"></p></form></dialog>
+</body></html>

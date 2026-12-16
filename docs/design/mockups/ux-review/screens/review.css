@@ -1,0 +1,8 @@
+html,body{font-family:system-ui,-apple-system,sans-serif}
+html{scroll-behavior:smooth}
+.review-card{padding:16px;border:1px solid var(--border,#d4dae3);border-radius:8px;margin:12px 0;background:var(--background,#fff);color:var(--foreground,#17233a)}
+.review-card h2,.review-card h3{font-size:1rem;font-weight:600;margin:0 0 5px}
+.review-card p{margin:4px 0 12px;font-size:.875rem;line-height:1.55}.review-action{font:inherit;font-size:.875rem;font-weight:500;cursor:pointer;background:var(--primary,#991b22);color:white;border-radius:6px;padding:7px 12px}
+.review-card details{border-top:1px solid #d5dce5;margin-top:12px;padding-top:10px;font-size:.875rem}.review-card summary{cursor:pointer;font-weight:550}
+button[data-review-action]{cursor:pointer}.review-mobile-only{display:none}
+@media(max-width:767px){[data-workspace-row][data-mobile=chat]>aside,[data-workspace-row][data-mobile=work]>div{display:none!important}[data-workspace-row][data-mobile=chat]>div,[data-workspace-row][data-mobile=work]>aside{display:flex!important}.review-mobile-only{display:block}}
