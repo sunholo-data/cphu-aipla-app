@@ -26,9 +26,9 @@ vi.mock("@/lib/firebase", () => ({
 vi.mock("@/hooks/useMyFeature", () => ({ useMyFeature: () => "off" }));
 vi.mock("@/lib/localMode", () => ({ isLocalMode: () => false }));
 // The help co-pilot flag. Off by default here: the Help menu must still render.
-const flags = vi.hoisted(() => ({ aiplaHelp: false }));
+const flags = vi.hoisted(() => ({ aiplaHelp: false, simWorkshop: false }));
 vi.mock("@/hooks/useTeacherFeature", () => ({
-  useTeacherFeature: (name: string) => (name === "aiplaHelp" ? flags.aiplaHelp : false),
+  useTeacherFeature: (name: string) => flags[name as keyof typeof flags] ?? false,
 }));
 // The shell suite covers the Help entry, with the chat renderer isolated.
 vi.mock("@/components/teacher/copilot/TeacherCopilot", () => ({ TeacherCopilot: () => null }));
@@ -50,6 +50,7 @@ beforeEach(() => {
   // Default: a plain teacher. Individual tests override for the researcher case.
   vi.spyOn(researcherHook, "useIsResearcher").mockReturnValue(false);
   flags.aiplaHelp = false;
+  flags.simWorkshop = false;
   navState.pathname = "/teacher/classes";
   authState.user = { displayName: "Ms Hansen", email: "hansen@ku.dk", photoURL: null };
 });
@@ -138,6 +139,22 @@ describe("TeacherClientShell", () => {
     await user.click(screen.getByRole("button", { name: /account menu/i }));
     expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
     expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
+  });
+
+  it("explains Setup links and shows how to request a locked workshop", async () => {
+    vi.stubEnv("NEXT_PUBLIC_TEACHER_COMPACT_SHELL", "1");
+    flags.simWorkshop = true;
+    render(<TeacherClientShell><p>page content</p></TeacherClientShell>);
+    await userEvent.click(screen.getByRole("button", { name: "Setup" }));
+
+    expect(screen.getByRole("link", { name: "Materials" })).toHaveAccessibleDescription(
+      "Manage documents for your activities.",
+    );
+    const workshop = screen.getByRole("link", { name: "Sim workshop" });
+    expect(workshop).toHaveAttribute("href", "/teacher/sims");
+    expect(workshop).toHaveAccessibleDescription(/open it to see how to ask/);
+    expect(screen.getByText(/open it to see how to ask/)).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Programme" })).toBeNull();
   });
 
   // 2026-11-12 — the new-activity wizard is a focused flow with its own sticky

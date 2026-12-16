@@ -52,6 +52,11 @@
   "TeacherNav": {
     "setup": "Setup",
     "setupDescription": "Manage materials, tutors and teacher settings.",
+    "materialsHint": "Manage documents for your activities.",
+    "simsHint": "Create and edit interactive simulations.",
+    "programmeHint": "Review access requests and permissions.",
+    "tutorsHint": "Choose how AI tutors guide students.",
+    "settingsHint": "Set defaults for your teacher account.",
     "closeSetup": "Close setup",
     "classes": "Classes",
     "activities": "Activities",
