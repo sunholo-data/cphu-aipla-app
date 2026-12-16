@@ -33,7 +33,7 @@ vi.mock("@/lib/teacherApi", async () => {
 // The live preview mounts the full workspace renderer tree; these tests cover
 // the wizard and its save, so stub it (ActivityPreview has its own test).
 vi.mock("@/components/teacher/ActivityPreview", () => ({
-  ActivityPreview: () => <div data-testid="activity-preview" />,
+  ActivityPreview: ({ controls }: { controls?: React.ReactNode }) => <div data-testid="activity-preview">{controls}</div>,
 }));
 // The opening editor and Materials have their own tests; here they only need
 // to be reachable from "More settings".
@@ -166,6 +166,42 @@ describe("/teacher/activities/new — the three-step wizard", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it("preserves the draft when switching between the workbench and full editor on test", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FIREBASE_PROJECT_ID", "aipla-test-2026");
+    listClassesMock.mockResolvedValue(ONE_CLASS);
+    nav.reset("/teacher/activities/new", "brief=Compare%20energy%20levels");
+    try {
+      render(<NewActivityPage />);
+      fireEvent.click(await screen.findByRole("button", { name: /add a table to the workbench/i }));
+      fireEvent.change(screen.getByRole("textbox", { name: /column 1 label/i }), { target: { value: "Time" } });
+      fireEvent.click(screen.getByRole("button", { name: /apply to draft/i }));
+      fireEvent.click(screen.getByRole("button", { name: /full editor/i }));
+      expect(await screen.findByTestId("workspace-tile-table")).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(screen.getByRole("button", { name: /open workbench/i }));
+      fireEvent.click(screen.getByRole("button", { name: /edit table/i }));
+      expect(screen.getByDisplayValue("Time")).toBeVisible();
+      expect(createActivityMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("seeds an empty draft from a selected simulation", async () => {
+    nav.reset("/teacher/activities/new", "simId=boldkast");
+    listClassesMock.mockResolvedValue(ONE_CLASS);
+    render(<NewActivityPage />);
+    expect(await screen.findByDisplayValue("Projektil")).toBeVisible();
+    expect(nameField()).toHaveValue("Boldkast");
+  });
+
+  it("keeps a supplied brief when the simulation catalogue resolves", async () => {
+    nav.reset("/teacher/activities/new", "simId=boldkast&brief=Compare%20energy");
+    listClassesMock.mockResolvedValue(ONE_CLASS);
+    render(<NewActivityPage />);
+    await waitFor(() => expect(goalField()).toHaveValue("Compare energy"));
+    expect(nameField()).not.toHaveValue("Boldkast");
   });
 
   it("opens on the goal, for the class it came from, with the stepper on step 1", async () => {

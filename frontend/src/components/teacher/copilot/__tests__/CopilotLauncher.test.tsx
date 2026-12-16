@@ -236,6 +236,24 @@ describe("the work co-pilot's launcher (2026-11-12)", () => {
     expect(store.size).toBe(0);
   });
 
+  it("clears the measured tip above the launcher until it disappears", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return { height: this.dataset.testid === "copilot-nudge" ? 66 : 0 } as DOMRect;
+    });
+    render(
+      <CopilotEntryProvider>
+        <Copilot />
+        <div data-testid="actions"><CopilotLauncherClearance includeTip /></div>
+      </CopilotEntryProvider>,
+    );
+    const gap = screen.getByTestId("actions").firstElementChild;
+    expect(gap).toHaveStyle({ height: "calc(4.5rem + 0px)" });
+    wait(NUDGE_DELAY_MS);
+    expect(gap).toHaveStyle({ height: "calc(4.5rem + 66px)" });
+    wait(NUDGE_VISIBLE_MS);
+    expect(gap).toHaveStyle({ height: "calc(4.5rem + 0px)" });
+  });
+
   it("sits above a bar the page keeps at its bottom edge, pill and panel alike", () => {
     // jsdom lays nothing out; give the footer the height a real one has.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {

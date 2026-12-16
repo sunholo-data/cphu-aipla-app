@@ -54,6 +54,9 @@ interface CopilotEntryValue {
   bottomInset: number;
   /** Record (or, with 0, clear) one element's share of `bottomInset`. */
   setInset: (id: string, px: number) => void;
+  /** Extra space above the launcher while its introductory tip is visible. */
+  tipHeight?: number;
+  setTipHeight?: (height: number) => void;
 }
 
 /** Exported so a test can mount a surface with a stub copilot registered,
@@ -62,6 +65,7 @@ export const CopilotEntryContext = createContext<CopilotEntryValue | null>(null)
 
 export function CopilotEntryProvider({ children }: { children: ReactNode }) {
   const [registered, setRegistered] = useState<RegisteredCopilot | null>(null);
+  const [tipHeight, setTipHeight] = useState(0);
   // Identity of the current registration, so an unmount of an OLD copilot
   // (page A) never clears the registration of a NEW one (page B) that mounted
   // first during a route transition.
@@ -95,8 +99,8 @@ export function CopilotEntryProvider({ children }: { children: ReactNode }) {
   }, []);
   const bottomInset = useMemo(() => Object.values(insets).reduce((a, b) => a + b, 0), [insets]);
   const value = useMemo(
-    () => ({ registered, register, ask, bottomInset, setInset }),
-    [registered, register, ask, bottomInset, setInset],
+    () => ({ registered, register, ask, bottomInset, setInset, tipHeight, setTipHeight }),
+    [registered, register, ask, bottomInset, setInset, tipHeight],
   );
   return <CopilotEntryContext.Provider value={value}>{children}</CopilotEntryContext.Provider>;
 }
@@ -144,9 +148,12 @@ export function useCopilotBottomInset<T extends HTMLElement = HTMLElement>(): (n
  * a page (a button, the site footer's links) can always be scrolled clear of the
  * pill. Renders only while a work co-pilot is registered.
  */
-export function CopilotLauncherClearance() {
+export function CopilotLauncherClearance({ includeTip = false }: { includeTip?: boolean }) {
   const entry = useContext(CopilotEntryContext);
   if (!entry?.registered) return null;
   // 4.5rem = the pill (44px) plus its 1rem margin and a little air.
-  return <div aria-hidden="true" style={{ height: `calc(4.5rem + ${entry.bottomInset}px)` }} />;
+  // Only the sticky action bar needs to move with the transient tip. Leave
+  // the document footer in place so the page doesn't jump on dismissal.
+  const extra = includeTip ? entry.tipHeight ?? 0 : 0;
+  return <div aria-hidden="true" style={{ height: `calc(4.5rem + ${entry.bottomInset + extra}px)` }} />;
 }

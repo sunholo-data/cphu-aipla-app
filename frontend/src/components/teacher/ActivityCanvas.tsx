@@ -4,6 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { BookOpen, GraduationCap, LayoutGrid, Paperclip, Sparkles, X, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { WorkspaceSection } from "./WorkspaceElements";
+import { WorkbenchTable } from "./WorkbenchMode";
 import { MaterialsSection } from "./MaterialsSection";
 import { WizardPreview } from "./activity-wizard/WizardFrame";
 import { useCopilotEntry } from "./copilot";
@@ -70,9 +71,12 @@ export function ActivityCanvas({ builder, activityId, lesson, tutor, onProposeCo
         </section>
         <div className="min-w-0">
           <WizardPreview builder={builder} activityId={activityId} controls={
-            <SettingsPanel label={t("workbenchSettings")} icon={LayoutGrid}>
-              <WorkspaceSection builder={builder} activityId={activityId} onProposeConceptMap={onProposeConceptMap} />
-            </SettingsPanel>
+            <div className="flex flex-wrap items-center gap-2">
+              <SettingsPanel label={t("workbenchSettings")} icon={LayoutGrid}>
+                <WorkspaceSection builder={builder} activityId={activityId} onProposeConceptMap={onProposeConceptMap} />
+              </SettingsPanel>
+              <WorkbenchTable builder={builder} />
+            </div>
           } />
         </div>
       </div>

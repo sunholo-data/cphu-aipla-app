@@ -1,6 +1,7 @@
 "use client";
 
 import { usesActivityCanvas } from "@/components/teacher/ActivityCanvas";
+import { WorkbenchModeToggle } from "@/components/teacher/WorkbenchMode";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -77,6 +78,8 @@ export default function TeacherActivityConfigPage() {
   // The activity builder — the SAME hook the create page uses, so create and
   // edit render identical config + preview and assemble identical save payloads.
   const builder = useActivityBuilder();
+  const [fullEditor, setFullEditor] = useState(false);
+  const canvasAvailable = usesActivityCanvas();
   const displayName = builder.title || titleParam || t("untitled");
   const [isSaving, setIsSaving] = useState(false);
   // The loaded activity's provenance + lifecycle metadata (visibility, source_*,
@@ -260,6 +263,9 @@ export default function TeacherActivityConfigPage() {
           </h1>
           <HistoryLine meta={meta} />
         </div>
+        {canvasAvailable && (
+          <WorkbenchModeToggle canvas={!fullEditor} onToggle={() => setFullEditor(!fullEditor)} />
+        )}
         {/* 1.1.133 — the whole student view, tutor included, no code.
             Activity-store ids only: the legacy composite config has no
             activity to mint a preview group for. */}
@@ -296,7 +302,7 @@ export default function TeacherActivityConfigPage() {
         className="flex flex-col gap-5 [&_button]:scroll-mb-20 [&_input]:scroll-mb-20 [&_select]:scroll-mb-20 [&_textarea]:scroll-mb-20"
       >
         <ActivityBuilderBody
-          editablePreview={usesActivityCanvas()}
+          editablePreview={canvasAvailable && !fullEditor}
           builder={builder}
           activityId={activityId}
           tutorSummary={

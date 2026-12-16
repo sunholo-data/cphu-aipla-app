@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Sparkles, X } from "lucide-react";
 
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { useCopilotEntry } from "./CopilotEntryContext";
 
 /**
  * The work co-pilot's launcher: a pill in the corner that says what the helper
@@ -140,6 +141,21 @@ export function CopilotLauncher({
 }) {
   const t = useT("FloatingCopilot");
   const { visible, announced, reduceMotion, dismiss } = useNudge(nudgeKind, Boolean(nudge), open);
+  const setTipHeight = useCopilotEntry()?.setTipHeight;
+  const tipRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const tip = tipRef.current;
+    if (!tip || !setTipHeight) return;
+    // The text wraps differently with locale, text zoom and viewport width.
+    const measure = () => setTipHeight(Math.ceil(tip.getBoundingClientRect().height));
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(tip);
+    return () => {
+      observer?.disconnect();
+      setTipHeight(0);
+    };
+  }, [setTipHeight, visible, open]);
   const side = align === "left" ? "left-4 items-start" : "right-4 items-end";
   return (
     <>
@@ -159,6 +175,7 @@ export function CopilotLauncher({
         >
           {visible ? (
             <div
+              ref={tipRef}
               data-testid="copilot-nudge"
               data-motion={reduceMotion ? "none" : "slide"}
               className={cn(

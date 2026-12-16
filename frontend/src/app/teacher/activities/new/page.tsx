@@ -1,6 +1,7 @@
 "use client";
 
 import { ActivityCanvas, usesActivityCanvas } from "@/components/teacher/ActivityCanvas";
+import { WorkbenchModeToggle } from "@/components/teacher/WorkbenchMode";
 import { SummaryBlock } from "@/components/teacher/ActivityBuilderBody";
 import { ClassTutorSummary, tutorSettingsHref } from "@/components/teacher/InheritedTutor";
 import { TutorNotesField } from "@/components/teacher/TeachingGoalLint";
@@ -10,6 +11,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Rocket } from "lucide-react";
 
 import {
+  type ArtefactSummary,
   type ClassPayload,
   type Language,
   createActivity,
@@ -118,7 +120,9 @@ function NewActivityWizard() {
   // Pre-select the class the teacher came from (the "New activity" button on
   // the class-detail page passes ?classId=…).
   const searchParams = useSearchParams();
-  const editablePreview = usesActivityCanvas();
+  const canvasAvailable = usesActivityCanvas();
+  const [fullEditor, setFullEditor] = useState(false);
+  const editablePreview = canvasAvailable && !fullEditor;
   const preferredClassId = searchParams.get("classId");
   // 1.1.139 M3 — "Add to next activity" from the after-lesson review carries
   // the class's "next time" here as the teaching goal: the draft the authoring
@@ -129,6 +133,7 @@ function NewActivityWizard() {
   const preselectedSimId = searchParams.get("simId");
 
   const builder = useActivityBuilder();
+  const [simSeed, setSimSeed] = useState<ArtefactSummary | null>(null);
   // The name follows the goal until the teacher types one (or a template
   // names it). Never overwrites a typed name.
   const [nameSuggested, setNameSuggested] = useState(false);
@@ -147,19 +152,7 @@ function NewActivityWizard() {
       listArtefacts()
         .then((sims) => {
           if (!alive) return;
-          const match = sims.find((s) => s.id === preselectedSimId);
-          if (!match) return;
-          const seededTitle = match.displayName || match.id;
-          const seededGoal = match.description || "";
-          if (seededTitle && !builder.title) builder.setTitle(seededTitle);
-          if (seededGoal && !builder.teachingGoal) builder.setTeachingGoal(seededGoal);
-          if (match.language === "da" || match.language === "en") {
-            languageChosen.current = true;
-            builder.setLanguage(match.language);
-          }
-          if (seededTitle && seededGoal) {
-            rebase.current = { title: seededTitle.trim(), goal: seededGoal.trim() };
-          }
+          setSimSeed(sims.find((s) => s.id === preselectedSimId) ?? null);
         })
         .catch(() => {
           /* simId stays attached even if catalogue metadata couldn't be fetched */
@@ -245,6 +238,22 @@ function NewActivityWizard() {
   // default (2026-11-12). It follows a class switch until the teacher picks a
   // language under "More settings"; a template never changes it.
   const languageChosen = useRef(false);
+  useEffect(() => {
+    if (!simSeed) return;
+    setSimSeed(null);
+    // The catalogue can resolve after the teacher starts editing. Inspect the
+    // current draft, never the blank builder captured by the initial request.
+    if (builder.artefactId !== simSeed.id || builder.title || builder.teachingGoal) return;
+    const title = (simSeed.displayName || simSeed.id).trim().slice(0, 200);
+    const goal = (simSeed.description || "").trim().slice(0, 2000);
+    builder.setTitle(title);
+    builder.setTeachingGoal(goal);
+    if (!languageChosen.current && (simSeed.language === "da" || simSeed.language === "en")) {
+      languageChosen.current = true;
+      builder.setLanguage(simSeed.language);
+    }
+    rebase.current = { title, goal };
+  }, [simSeed, builder]);
   const { locale: uiLocale } = useUserLocale();
   const classLanguage = selectedClass?.voice?.language ?? null;
   useEffect(() => {
@@ -507,7 +516,23 @@ function NewActivityWizard() {
 
   return (
     <div className="flex flex-col gap-6">
-      {editablePreview ? <h1 className="text-xl font-semibold">{builder.title.trim() || tw("title")}</h1> : <WizardHeader stepper={stepper} />}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-auto">
+          {editablePreview ? (
+            <h1 className="break-words text-xl font-semibold">{builder.title.trim() || tw("title")}</h1>
+          ) : <WizardHeader stepper={stepper} />}
+        </div>
+        {canvasAvailable && step !== 3 && (
+          <WorkbenchModeToggle
+            canvas={editablePreview}
+            onToggle={() => {
+              // Once the lesson is defined, open the full editor directly on its tools.
+              if (editablePreview && goalReady && step === 1) goTo(2);
+              setFullEditor(!fullEditor);
+            }}
+          />
+        )}
+      </div>
       <form
         className="flex flex-col gap-6"
         onSubmit={(ev) => {
@@ -601,7 +626,7 @@ function NewActivityWizard() {
             </div>
             {/* The actions can wrap or scroll above the viewport edge. Keep the
                 fixed helper below them even when the footer is no longer stuck. */}
-            <CopilotLauncherClearance />
+            <CopilotLauncherClearance includeTip />
           </div>
         ) : (
           <WizardFooter
