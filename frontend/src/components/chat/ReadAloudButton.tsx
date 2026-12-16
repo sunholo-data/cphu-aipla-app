@@ -115,6 +115,64 @@ function applyUnitRules(text: string, lang: string): string {
   return out;
 }
 
+/** Convert inline LaTeX math (`$...$`) into speakable plain text so TTS never
+ *  reads raw macros/braces aloud (`$100\,000$` → `100000`, `$0\,\text{s}$` →
+ *  `0 s`, `$-0{,}005x$` → `-0,005x`). */
+function cleanInlineLatex(expr: string): string {
+  return expr
+    // Thousands thin-space between digits: `100\,000` -> `100000`
+    .replace(/(\d)\\,(\d)/g, "$1$2")
+    // Remaining LaTeX spacing macros (`\,`, `\;`, `\:`, `\!`, `\ `)
+    .replace(/\\[,;:! ]/g, " ")
+    // Danish decimal comma in math mode: `-0{,}005` -> `-0,005`
+    .replace(/\{,\}/g, ",")
+    // Simple fractions: `\frac{a}{b}` -> `a / b`
+    .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "$1 / $2")
+    // Text/unit wrappers: `\text{s}`, `\mathrm{kg}` -> `s`, `kg`
+    .replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\{([^{}]+)\}/g, "$1")
+    // Common math operator macros -> Unicode symbols handled by applyUnitRules
+    .replace(/\\(?:cdot|times)\b/g, " × ")
+    .replace(/\\pm\b/g, " ± ")
+    .replace(/\\approx\b/g, " ≈ ")
+    .replace(/\\neq\b/g, " ≠ ")
+    .replace(/\\leq?\b/g, " ≤ ")
+    .replace(/\\geq?\b/g, " ≥ ")
+    .replace(/\\(?:left|right)\b/g, "")
+    // Strip any remaining LaTeX command names & braces
+    .replace(/\\[a-zA-Z]+/g, " ")
+    .replace(/[{}]/g, "");
+}
+
+/** Map short BCP-47 tags to full region tags for Web Speech (`da` -> `da-DK`)
+ *  and pick an explicit matching browser voice when available so OSes without
+ *  a default match don't silently fall back to Norwegian (`nb-NO`). */
+const BROWSER_LANG_DEFAULTS: Record<string, string> = {
+  da: "da-DK",
+  en: "en-US",
+  sv: "sv-SE",
+  no: "nb-NO",
+  de: "de-DE",
+  fr: "fr-FR",
+};
+
+function normalizeBrowserLang(lang: string): string {
+  const lower = lang.trim().toLowerCase();
+  return BROWSER_LANG_DEFAULTS[lower] ?? lang;
+}
+
+function pickBrowserVoice(fullLang: string): SpeechSynthesisVoice | null {
+  if (typeof window === "undefined") return null;
+  const voices = window.speechSynthesis?.getVoices?.();
+  if (!voices || voices.length === 0) return null;
+  const target = fullLang.toLowerCase();
+  const prefix = target.split("-")[0];
+  return (
+    voices.find((v) => v.lang.toLowerCase() === target) ??
+    voices.find((v) => v.lang.toLowerCase().startsWith(`${prefix}-`) || v.lang.toLowerCase() === prefix) ??
+    null
+  );
+}
+
 /** Strip markdown / LaTeX / emoji so the TTS engine doesn't read raw
  *  syntax aloud ("**bold**" → "star star bold star star", $$ x = 5 $$
  *  → "dollar dollar x equals five dollar dollar", "👇" → "down finger").
@@ -133,8 +191,8 @@ function plainTextForSpeech(text: string, lang: string = "en"): string {
     // 1. Block LaTeX: $$...$$ and \[ ... \]
     .replace(/\$\$[\s\S]*?\$\$/g, " ")
     .replace(/\\\[[\s\S]*?\\\]/g, " ")
-    // 2. Inline LaTeX: $...$ (greedy enough but not multi-line — collapse)
-    .replace(/\$([^$\n]+)\$/g, " $1 ")
+    // 2. Inline LaTeX: $...$ (strip delimiters + macros so TTS never reads `\text`, `\,`, `{,}`)
+    .replace(/\$([^$\n]+)\$/g, (_, inner: string) => ` ${cleanInlineLatex(inner)} `)
     // 3. Code fences (```lang\n...\n```)
     .replace(/```[\s\S]*?```/g, " ")
     // 4. Inline markdown decoration
@@ -338,6 +396,20 @@ export function ReadAloudButton({
     setIsSpeaking(false);
   }
 
+  function speakWithBrowser(cleanText: string, detectedLang: string) {
+    const fullLang = normalizeBrowserLang(detectedLang);
+    const utt = new SpeechSynthesisUtterance(cleanText);
+    utt.lang = fullLang;
+    const matchedVoice = pickBrowserVoice(fullLang);
+    if (matchedVoice) utt.voice = matchedVoice;
+    utt.rate = 0.85;
+    utt.onend = stopAll;
+    utt.onerror = stopAll;
+    utteranceRef.current = utt;
+    window.speechSynthesis.speak(utt);
+    setIsSpeaking(true);
+  }
+
   async function speakViaGCP(): Promise<void> {
     const cleanText = plainTextForSpeech(text, lang);
     // Auto-detect language from the actual text — if the tutor responded
@@ -369,14 +441,7 @@ export function ReadAloudButton({
       const contentType = res.headers.get("content-type") ?? "";
       if (contentType.startsWith("application/json")) {
         // Server signalled "use browser" — fall through.
-        const utt = new SpeechSynthesisUtterance(cleanText);
-        utt.lang = detectedLang;
-        utt.rate = 0.85;
-        utt.onend = stopAll;
-        utt.onerror = stopAll;
-        utteranceRef.current = utt;
-        window.speechSynthesis.speak(utt);
-        setIsSpeaking(true);
+        speakWithBrowser(cleanText, detectedLang);
         return;
       }
       const blob = await res.blob();
@@ -396,15 +461,8 @@ export function ReadAloudButton({
       if (err instanceof Error && err.name === "AbortError") return;
       // Synthesize failed — degrade to browser-native so the user
       // still hears something.
-      const utt = new SpeechSynthesisUtterance(cleanText);
-      utt.lang = detectedLang;
-      utt.rate = 0.85;
-      utt.onend = stopAll;
-      utt.onerror = stopAll;
-      utteranceRef.current = utt;
       try {
-        window.speechSynthesis.speak(utt);
-        setIsSpeaking(true);
+        speakWithBrowser(cleanText, detectedLang);
       } catch {
         stopAll();
       }
@@ -452,15 +510,8 @@ export function ReadAloudButton({
     }
     const cleanText = plainTextForSpeech(text, lang);
     const detectedLang = detectLangForSpeech(cleanText, lang);
-    const utt = new SpeechSynthesisUtterance(cleanText);
-    utt.lang = detectedLang;
-    utt.rate = 0.85;
-    utt.onend = stopAll;
-    utt.onerror = stopAll;
-    utteranceRef.current = utt;
     try {
-      window.speechSynthesis.speak(utt);
-      setIsSpeaking(true);
+      speakWithBrowser(cleanText, detectedLang);
     } catch {
       stopAll();
     }

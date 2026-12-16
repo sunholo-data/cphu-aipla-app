@@ -116,3 +116,33 @@ def test_bare_gemini_uses_config_default_model():
     assert isinstance(p, GeminiSTTProvider)
     assert p.name == "gemini"
     assert p.model == expected
+
+
+def test_transcribe_passes_temperature_zero_and_output_cap():
+    client = _FakeGenaiClient("ok")
+    p = GeminiSTTProvider(model="3.5-flash", client=client)
+    asyncio.run(p.transcribe(b"wav", "audio/wav", "da", None))
+    cfg = client.aio.models.calls[0].config
+    assert cfg is not None
+    assert cfg.temperature == 0.0
+    assert cfg.max_output_tokens == 2048
+
+
+def test_transcribe_collapses_repetition_loops():
+    # Recording regression: runaway phrase loop collapsed to single occurrence
+    looped = "Du er nødt til " + ("at lade være med " * 50) + "det der."
+    client = _FakeGenaiClient(looped)
+    p = GeminiSTTProvider(model="3.5-flash", client=client)
+    out = asyncio.run(p.transcribe(b"wav", "audio/wav", "da", None))
+    assert out.count("at lade være med") == 1
+    assert out.startswith("Du er nødt til at lade være med")
+
+
+def test_transcribe_long_uses_stt_recording_purpose_model():
+    from config.models import model_for
+
+    expected = model_for("stt_recording")
+    client = _FakeGenaiClient("ok")
+    p = GeminiSTTProvider(client=client)
+    asyncio.run(p.transcribe_long(b"wav", "audio/wav", "da", None))
+    assert client.aio.models.calls[0].model == expected

@@ -203,6 +203,9 @@ purposes:
   # The teacher waits on it in the wizard: the authoring co-pilot's model
   # (activity-authoring-assistant pins gemini-3.5-flash-lite), not the smart tier.
   concept_map_suggest: "gemini-3-5-flash-lite"
+  # Background lesson-recording transcription (off-request): smart tier avoids
+  # flash-lite's repetition loops and quiet-room hallucinations.
+  stt_recording: "gemini-3-8-flash"
 
 # ─── Compaction ───────────────────────────────────────────────────────────
 # EventsCompactionConfig on App (not Agent/Runner). DOCUMENTATION ONLY —

@@ -15,8 +15,10 @@ Recording fails CLOSED: disabled class -> 403, unconfigured bucket -> 503.
 from __future__ import annotations
 
 import asyncio
+import io
 import logging
 import uuid
+import wave
 from datetime import UTC, datetime
 from typing import Any
 
@@ -50,6 +52,22 @@ _MAX_RECORDING_BYTES = 100 * 1024 * 1024  # 100 MB per upload
 # is unset; routes treat that as 503 so recording fails closed.
 _store_singleton: ResearchAudioStore | None | object = object()
 _NOT_BUILT = _store_singleton
+
+
+def _wav_duration_ms(raw: bytes) -> int | None:
+    """Actual audio duration in ms from a WAV header, or None if not valid WAV.
+
+    Guards against sleep/backgrounded tabs sending wall-clock deltas (e.g. 19 min
+    for 15 s of audio), which otherwise skews STT cost.
+    """
+    try:
+        with wave.open(io.BytesIO(raw), "rb") as w:
+            fr = w.getframerate()
+            if fr > 0:
+                return round(w.getnframes() * 1000.0 / fr)
+    except Exception:
+        return None
+    return None
 
 
 def _get_store() -> ResearchAudioStore | None:
@@ -208,6 +226,9 @@ async def upload_recording(
         raise HTTPException(status_code=413, detail="recording too large")
 
     mime = audio.content_type or "audio/webm"
+    actual_ms = _wav_duration_ms(raw)
+    if actual_ms is not None:
+        duration_ms = actual_ms
     rec_id = uuid.uuid4().hex
     path = store.object_path(cls.class_id, group_id, rec_id, mime)
 
