@@ -14,6 +14,7 @@ import {
   type Language,
   createActivity,
   listAccessibleSkills,
+  listArtefacts,
   listClasses,
   setActivityVisibility,
 } from "@/lib/teacherApi";
@@ -124,6 +125,8 @@ function NewActivityWizard() {
   // co-pilot reads as its starting brief. Seeded once, never over typed text.
   const brief = searchParams.get("brief");
   const briefGoal = (brief ?? "").slice(0, 2000);
+  // Pre-attach a simulation when arriving from the Sim Workshop ("Build activity with this sim").
+  const preselectedSimId = searchParams.get("simId");
 
   const builder = useActivityBuilder();
   // The name follows the goal until the teacher types one (or a template
@@ -137,6 +140,33 @@ function NewActivityWizard() {
         builder.setTitle(name);
         setNameSuggested(true);
       }
+    }
+    if (preselectedSimId && !builder.artefactId) {
+      builder.setArtefactId(preselectedSimId);
+      let alive = true;
+      listArtefacts()
+        .then((sims) => {
+          if (!alive) return;
+          const match = sims.find((s) => s.id === preselectedSimId);
+          if (!match) return;
+          const seededTitle = match.displayName || match.id;
+          const seededGoal = match.description || "";
+          if (seededTitle && !builder.title) builder.setTitle(seededTitle);
+          if (seededGoal && !builder.teachingGoal) builder.setTeachingGoal(seededGoal);
+          if (match.language === "da" || match.language === "en") {
+            languageChosen.current = true;
+            builder.setLanguage(match.language);
+          }
+          if (seededTitle && seededGoal) {
+            rebase.current = { title: seededTitle.trim(), goal: seededGoal.trim() };
+          }
+        })
+        .catch(() => {
+          /* simId stays attached even if catalogue metadata couldn't be fetched */
+        });
+      return () => {
+        alive = false;
+      };
     }
     // Seed exactly once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
