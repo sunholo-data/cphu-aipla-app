@@ -1,6 +1,6 @@
 """Backend-wide test fixtures.
 
-Two concerns are handled here so individual tests don't have to:
+Shared service fixtures keep offline tests independent of developer credentials.
 
   1. **GCP credentials.** `google.auth.default()` raises
      ``DefaultCredentialsError`` on a CI runner with no ADC, which makes
@@ -23,6 +23,10 @@ Two concerns are handled here so individual tests don't have to:
      results — empty stream, no document found. Tests that genuinely
      want to assert on Firestore arguments still patch the helper they
      care about; this fixture just prevents accidental real calls.
+
+  3. **BigQuery.** Optional analytics reads in framework and live-class
+     routes can retry network calls for minutes with synthetic credentials.
+     Simulate an unavailable project unless the test supplies query results.
 
 Pre-2026-04-28 the test suite passed locally because every developer
 had ADC configured; CI has been red since at least 2026-04-23 because
@@ -100,6 +104,18 @@ def _stub_firestore_client():
     fs._client = fake
     yield fake
     fs._client = saved
+
+
+@pytest.fixture(autouse=True)
+def _offline_bigquery(request, monkeypatch):
+    if request.node.get_closest_marker("integration") or "integration" in request.path.parts:
+        return
+    from db import bigquery
+
+    client = mock.Mock(spec_set=["query", "get_table"])
+    client.query.side_effect = RuntimeError("BigQuery unavailable in offline tests")
+    client.get_table.side_effect = RuntimeError("BigQuery unavailable in offline tests")
+    monkeypatch.setattr(bigquery, "_client", client)
 
 
 @pytest.fixture(autouse=True)
