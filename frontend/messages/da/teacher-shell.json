@@ -52,6 +52,11 @@
   "TeacherNav": {
     "setup": "Opsætning",
     "setupDescription": "Administrér materialer, tutorer og lærerindstillinger.",
+    "materialsHint": "Administrér dokumenter til dine aktiviteter.",
+    "simsHint": "Opret og redigér interaktive simuleringer.",
+    "programmeHint": "Se adgangsanmodninger og rettigheder.",
+    "tutorsHint": "Vælg, hvordan AI-tutorer vejleder eleverne.",
+    "settingsHint": "Vælg standardindstillinger for din lærerkonto.",
     "closeSetup": "Luk opsætning",
     "classes": "Klasser",
     "activities": "Aktiviteter",

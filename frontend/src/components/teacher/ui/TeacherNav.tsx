@@ -38,6 +38,7 @@ interface Destination {
   /** Shown greyed with a lock: a per-teacher feature this teacher does not have
    *  yet. Still a link — its page says how to ask for it. */
   locked?: boolean;
+  setupHint?: MessageKey<"TeacherNav">;
 }
 
 /**
@@ -63,6 +64,7 @@ const DESTINATIONS: Destination[] = [
   {
     href: "/teacher/materials",
     label: "materials",
+    setupHint: "materialsHint",
     icon: Library,
     match: ["/teacher/materials"],
   },
@@ -92,6 +94,7 @@ const DESTINATIONS: Destination[] = [
 const PROGRAMME_DESTINATION: Destination = {
   href: "/teacher/programme",
   label: "programme",
+  setupHint: "programmeHint",
   icon: ShieldCheck,
   match: ["/teacher/programme"],
 };
@@ -100,6 +103,7 @@ const PROGRAMME_DESTINATION: Destination = {
 const SIMS_DESTINATION: Destination = {
   href: "/teacher/sims",
   label: "sims",
+  setupHint: "simsHint",
   icon: FlaskConical,
   match: ["/teacher/sims"],
 };
@@ -144,14 +148,24 @@ export function TeacherNav({ compact = false }: { compact?: boolean }) {
   const setupDestinations = [
     ...destinations
       .filter((destination) => !dailyDestinations.includes(destination))
-      .map(({ href, match, locked, label }) => ({ href, match, locked, text: t(label) })),
+      .map(({ href, match, locked, label, setupHint }) => ({
+        href, match, locked, text: t(label),
+        hint: locked ? t("lockedHint") : setupHint && t(setupHint),
+      })),
     {
       href: "/teacher/research/frameworks",
       match: ["/teacher/research/frameworks"],
       text: tAccount("tutors"),
+      hint: t("tutorsHint"),
       locked: undefined,
     },
-    { href: "/teacher/settings", match: ["/teacher/settings"], text: tAccount("settings"), locked: undefined },
+    {
+      href: "/teacher/settings",
+      match: ["/teacher/settings"],
+      text: tAccount("settings"),
+      hint: t("settingsHint"),
+      locked: undefined,
+    },
   ];
   // Collapse the desktop rail to an icon strip to give app-like surfaces (the
   // activity builder) more room. Persisted so it stays across navigation +
@@ -301,26 +315,32 @@ export function TeacherNav({ compact = false }: { compact?: boolean }) {
                 </div>
                 <Dialog.Description className="sr-only">{t("setupDescription")}</Dialog.Description>
                 <ul className="mt-4 space-y-1">
-                  {setupDestinations.map(({ href, match, text, locked }) => {
+                  {setupDestinations.map(({ href, match, text, locked, hint }) => {
                     const active = isActive(pathname, match);
+                    const hintId = `setup-hint-${href.split("/").pop()}`;
                     return (
                       <li key={href}>
                         <Dialog.Close asChild>
                           <Link
                             href={href}
+                            aria-label={text}
+                            aria-describedby={hint ? hintId : undefined}
                             aria-current={active ? "page" : undefined}
                             className={cn(
                               "flex items-center justify-between gap-2 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent",
                               active && "bg-accent",
-                              locked && "opacity-60",
                             )}
                           >
-                            {text}
+                            <span>
+                              {text}
+                              {hint ? (
+                                <span id={hintId} className="mt-0.5 block text-sm font-normal text-muted-foreground">
+                                  {hint}
+                                </span>
+                              ) : null}
+                            </span>
                             {locked ? (
-                              <>
-                                <Lock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                                <span className="sr-only">{` — ${t("lockedHint")}`}</span>
-                              </>
+                              <Lock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                             ) : null}
                           </Link>
                         </Dialog.Close>
