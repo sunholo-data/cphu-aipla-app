@@ -235,6 +235,28 @@ describe("TutorPicker — compact, on the class page's Setup view (UI sweep 2026
     expect(await screen.findByTestId("tutor-chosen")).toHaveTextContent("Sofie — lab coach");
   });
 
+  it("names the class and prevents overlapping changes until the save finishes", async () => {
+    mockCatalogue([tutor(), withFramework]);
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => { finish = resolve; });
+    const save = vi.spyOn(teacherApi, "setClassTutor").mockReturnValue(pending);
+    render(<TutorPicker classId="c-1" className="7B" selectedTutorId="sofie" compact />);
+    await userEvent.click(await screen.findByRole("button", { name: "Change tutor" }));
+    expect(screen.getByText(/saves immediately for every activity in 7B/)).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: /Sofie — lab coach/ }));
+    expect(screen.getByRole("status")).toHaveTextContent("Saving tutor");
+    const other = screen.getByRole("button", { pressed: false });
+    expect(other).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Use the default tutor" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
+    await userEvent.click(other);
+    expect(save).toHaveBeenCalledTimes(1);
+
+    finish();
+    expect(await screen.findByTestId("tutor-chosen")).toHaveTextContent("Sofie — lab coach");
+  });
+
   it("can still clear the tutor — now with a control that says so", async () => {
     mockCatalogue([tutor()]);
     const save = vi.spyOn(teacherApi, "setClassTutor").mockResolvedValue(undefined);

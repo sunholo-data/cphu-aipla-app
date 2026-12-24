@@ -77,6 +77,8 @@
     "loading": "Loading tutors…",
     "loadFailed": "Could not load the tutor list. Reload the page to try again.",
     "intro": "One choice sets the tutor’s name, picture, voice, tone and teaching approach for every activity in this class.",
+    "classScope": "Your choice saves immediately for every activity in {className}. It sets the tutor’s name, picture, voice, tone and teaching approach.",
+    "saving": "Saving tutor…",
     "noneChosen": "No tutor chosen — students meet the default tutor, Sofie, with no particular teaching approach.",
     "noApproach": "no set teaching approach",
     "variant": "variant",

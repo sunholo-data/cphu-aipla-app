@@ -77,6 +77,8 @@
     "loading": "Indlæser tutorer…",
     "loadFailed": "Tutorlisten kunne ikke hentes. Genindlæs siden for at prøve igen.",
     "intro": "Ét valg bestemmer tutorens navn, billede, stemme, tone og undervisningstilgang for alle aktiviteter i klassen.",
+    "classScope": "Dit valg gemmes med det samme for alle aktiviteter i {className}. Det bestemmer tutorens navn, billede, stemme, tone og undervisningstilgang.",
+    "saving": "Gemmer tutor…",
     "noneChosen": "Ingen tutor valgt — eleverne møder standardtutoren Sofie, uden en bestemt undervisningstilgang.",
     "noApproach": "ingen fast undervisningstilgang",
     "variant": "variant",

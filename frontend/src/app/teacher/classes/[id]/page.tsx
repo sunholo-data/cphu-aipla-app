@@ -648,6 +648,7 @@ export default function TeacherClassDetailPage() {
       >
         <TutorPicker
           classId={theClass.classId}
+          className={theClass.name}
           selectedTutorId={theClass.tutorId ?? theClass.persona ?? null}
           onChange={refresh}
           recordingEnabled={theClass.recordingEnabled ?? false}
