@@ -47,12 +47,14 @@ import {
  */
 export function TutorPicker({
   classId,
+  className,
   selectedTutorId,
   onChange,
   recordingEnabled = false,
   compact = false,
 }: {
   classId: string;
+  className?: string;
   selectedTutorId: string | null;
   onChange?: (tutorId: string | null) => void;
   /** Whether the class records its lesson (`Class.recordingEnabled`). A
@@ -171,8 +173,12 @@ export function TutorPicker({
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        {t("intro")}
+        {className ? t("classScope", { className }) : t("intro")}
       </p>
+
+      {saving !== null ? (
+        <p role="status" className="text-sm font-medium">{t("saving")}</p>
+      ) : null}
 
       <ul className="grid gap-2 sm:grid-cols-2">
         {tutors.map((tu) => (
@@ -180,7 +186,7 @@ export function TutorPicker({
             <TutorCard
               tutor={tu}
               selected={selected === tu.id}
-              saving={saving === tu.id}
+              saving={saving !== null}
               blocked={!!tu.requiresGroupTalk && !recordingEnabled}
               onClick={() => void choose(tu.id)}
             />
@@ -210,12 +216,13 @@ export function TutorPicker({
               size="sm"
               variant="ghost"
               onClick={() => void choose(null)}
+              disabled={saving !== null}
               pending={saving === "__default"}
             >
               {t("useDefault")}
             </Button>
           ) : null}
-          <Button size="sm" variant="secondary" onClick={() => setGridOpen(false)}>
+          <Button size="sm" variant="secondary" disabled={saving !== null} onClick={() => setGridOpen(false)}>
             {t("closeGrid")}
           </Button>
         </div>
